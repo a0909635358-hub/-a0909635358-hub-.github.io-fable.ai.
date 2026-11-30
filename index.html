@@ -1,0 +1,3743 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>FableAI — 寓言故事對話機器人</title>
+    <!-- Pre-paint Theme Application (Prevents FOUC) -->
+    <script>
+        try {
+            var savedTheme = localStorage.getItem('fableai_theme') || 'dark';
+            var isDark = savedTheme === 'dark' || (savedTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            document.documentElement.classList.toggle('light', !isDark);
+        } catch (e) {}
+    </script>
+    <!-- Google Fonts: Source Sans 3, Noto Sans TC, Noto Serif TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        mv: {
+                            bg: 'var(--mv-bg)',
+                            panel: 'var(--mv-panel)',
+                            card: 'var(--mv-card)',
+                            cardHover: 'var(--mv-card-hover)',
+                            accent: 'var(--mv-accent)',
+                            accentHover: 'var(--mv-accent-hover)',
+                            muted: 'var(--mv-muted)',
+                            text: 'var(--mv-text)',
+                            border: 'var(--mv-border)'
+                        },
+                        fable: {
+                            sage: '#8FA37A',
+                            moss: '#6B7F4A',
+                            forest: '#3F5A3A',
+                            mist: '#C9D3A8',
+                            cream: '#EEE7B8',
+                            gold: '#D9C77A',
+                            paper: '#F5F3EE',
+                            ink: '#1A1A1A',
+                            sky: '#8EBBE0'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Source Sans 3"', '"Noto Sans TC"', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* HTML5UP Multiverse + FableAI v2.1.0 Dark & Light Theme Tokens */
+        :root,
+        html.dark {
+            --mv-bg: #242629;
+            --mv-panel: #1f2224;
+            --mv-card: #2a2d31;
+            --mv-card-hover: #32363b;
+            --mv-surface-alt: #181a1c;
+            --mv-text: #e4e4e7;
+            --mv-text-strong: #ffffff;
+            --mv-muted: #a0a0a1;
+            --mv-accent: #34a58e;
+            --mv-accent-hover: #3cc3a8;
+            --mv-border: rgba(255, 255, 255, 0.10);
+            --mv-footer-h: 4.25rem;
+        }
+
+        html.light {
+            --mv-bg: #F5F3EE;
+            --mv-panel: #FFFFFF;
+            --mv-card: #ECE8DD;
+            --mv-card-hover: #E2DDD0;
+            --mv-surface-alt: #E6E1D4;
+            --mv-text: #2B2A26;
+            --mv-text-strong: #1A1A1A;
+            --mv-muted: #6B6A60;
+            --mv-accent: #3F7F63;
+            --mv-accent-hover: #336951;
+            --mv-border: rgba(0, 0, 0, 0.10);
+            --mv-footer-h: 4.25rem;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: var(--mv-bg);
+            color: var(--mv-text);
+            font-family: 'Source Sans 3', 'Noto Sans TC', sans-serif;
+            overflow: hidden;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .theme-text-strong {
+            color: var(--mv-text-strong);
+        }
+
+        .theme-border {
+            border-color: var(--mv-border);
+        }
+
+        .theme-surface-alt {
+            background-color: var(--mv-surface-alt);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--mv-panel);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(128, 134, 139, 0.45);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--mv-accent);
+        }
+
+        /* Main viewport height above fixed bottom footer with safe-area support */
+        #app-viewport {
+            height: calc(100dvh - var(--mv-footer-h) - env(safe-area-inset-bottom, 0px));
+            padding-top: env(safe-area-inset-top, 0px);
+            position: relative;
+            overflow: hidden;
+            transition: filter 0.35s ease, opacity 0.35s ease;
+        }
+
+        body.panel-open #app-viewport {
+            filter: blur(2px) brightness(0.75);
+        }
+
+        /* Bottom Sheet / Slide-Up Panel */
+        .mv-slide-panel {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: calc(var(--mv-footer-h) + env(safe-area-inset-bottom, 0px));
+            max-height: calc(100dvh - var(--mv-footer-h) - env(safe-area-inset-bottom, 0px) - 0.75rem);
+            background-color: var(--mv-panel);
+            border-top: 1px solid var(--mv-border);
+            border-top-left-radius: 1.25rem;
+            border-top-right-radius: 1.25rem;
+            box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.35);
+            transform: translateY(105%);
+            visibility: hidden;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.38s ease;
+            z-index: 40;
+            overflow-y: auto;
+        }
+
+        .mv-slide-panel.active {
+            transform: translateY(0);
+            visibility: visible;
+        }
+
+        #panel-backdrop {
+            position: fixed;
+            inset: 0;
+            bottom: calc(var(--mv-footer-h) + env(safe-area-inset-bottom, 0px));
+            background: rgba(15, 17, 19, 0.55);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+            z-index: 30;
+        }
+
+        #panel-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Fixed Bottom Footer Bar */
+        #footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: calc(var(--mv-footer-h) + env(safe-area-inset-bottom, 0px));
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            background-color: var(--mv-panel);
+            border-top: 1px solid var(--mv-border);
+            z-index: 50;
+            user-select: none;
+        }
+
+        /* Prevent iOS auto-zoom on form inputs */
+        input, textarea, select {
+            font-size: 16px !important;
+        }
+
+        /* Gallery Tile (Touch & Pointer Friendly, No Hover-Only Controls) */
+        .mv-gallery-tile {
+            position: relative;
+            overflow: hidden;
+            background-color: var(--mv-surface-alt);
+            cursor: pointer;
+            aspect-ratio: 4 / 3;
+        }
+
+        .mv-gallery-tile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @media (hover: hover) {
+            .mv-gallery-tile:hover img {
+                transform: scale(1.04);
+            }
+        }
+
+        .mv-gallery-vignette {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to top,
+                rgba(16, 18, 20, 0.90) 0%,
+                rgba(16, 18, 20, 0.42) 48%,
+                rgba(16, 18, 20, 0.08) 100%
+            );
+            pointer-events: none;
+        }
+
+        /* Book Spine & Paper Texture Effects */
+        .book-spine-shadow {
+            box-shadow: inset 14px 0 24px -10px rgba(0, 0, 0, 0.38),
+                        inset -8px 0 18px -12px rgba(0, 0, 0, 0.22);
+        }
+
+        .book-paper-texture {
+            background-color: #F5F3EE;
+            background-image: radial-gradient(rgba(107, 127, 74, 0.07) 1px, transparent 0);
+            background-size: 18px 18px;
+            color: #1A1A1A;
+        }
+
+        .dharma-paper-texture {
+            background: linear-gradient(180deg, #F7F5EE 0%, #EFECE1 100%);
+            color: #1A1A1A;
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-msg {
+            animation: fadeSlideUp 0.3s ease-out forwards;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(0.92); opacity: 0.6; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+        .animate-breathe {
+            animation: breathe 2.4s ease-in-out infinite;
+        }
+
+        .nav-tab-btn.active {
+            background-color: rgba(63, 127, 99, 0.16);
+            color: var(--mv-accent);
+            border-color: var(--mv-accent);
+        }
+
+        /* Print Stylesheet for Landscape Spread PDF Export */
+        @media print {
+            @page {
+                size: letter landscape;
+                margin: 0.35in;
+            }
+            body * {
+                visibility: hidden !important;
+            }
+            #print-storybook-container,
+            #print-storybook-container * {
+                visibility: visible !important;
+            }
+            #print-storybook-container {
+                position: fixed !important;
+                inset: 0 !important;
+                display: block !important;
+                background: #ffffff !important;
+                z-index: 99999 !important;
+                overflow: visible !important;
+            }
+            .print-spread-page {
+                page-break-after: always;
+                break-after: page;
+                width: 100%;
+                height: 96vh;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                border: 1px solid #d6d3c9;
+                overflow: hidden;
+            }
+            .print-spread-page:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+        }
+    </style>
+</head>
+<body class="bg-mv-bg text-mv-text">
+
+    <!-- Debug Self-Test Banner (Shown only when ?debug=1 is present) -->
+    <div id="debug-selftest-banner" class="hidden fixed top-0 inset-x-0 z-[80] max-h-48 overflow-y-auto bg-mv-panel border-b-2 border-mv-accent px-4 py-3 text-xs shadow-xl"></div>
+
+    <!-- Hidden Print Container for Full Storybook PDF Export -->
+    <div id="print-storybook-container" class="hidden"></div>
+
+    <!-- Main Application Viewport -->
+    <div id="app-viewport">
+
+        <!-- VIEW 1: 對話 (Main Chat View - Zero-Login Instant Experience) -->
+        <section id="view-chat" class="h-full flex flex-col">
+            <!-- Simplified Top Header (<= 3 action buttons, clean Chinese labels) -->
+            <header class="shrink-0 bg-mv-panel border-b theme-border px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-mv-accent/15 border border-mv-accent/40 flex items-center justify-center text-mv-accent shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3c-2.5 3.5-4 6.5-4 9.5a4 4 0 0 0 8 0c0-3-1.5-6-4-9.5z"/>
+                            <path d="M5.5 11.5C3.5 12 2 13.8 2 16c0 2.5 2.5 4.5 6 4.5h8c3.5 0 6-2 6-4.5 0-2.2-1.5-4-3.5-4.5"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="current-session-title" class="font-serif text-base sm:text-lg font-semibold theme-text-strong truncate">新對話</h2>
+                        <p id="active-memory-badge" class="text-xs text-mv-muted truncate">
+                            存好心、說好話、做好事 —— 森林陪伴者
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btn-new-chat-top" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs sm:text-sm font-medium theme-text-strong flex items-center gap-1.5 transition">
+                        <svg class="w-4 h-4 text-mv-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span>新對話</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable Chat Messages Container -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-5">
+                <!-- Messages and Welcome Card injected dynamically via JS -->
+            </div>
+
+            <!-- Chat Composer Area -->
+            <div class="shrink-0 bg-mv-panel border-t theme-border px-3 sm:px-6 py-2.5">
+                <div class="max-w-4xl mx-auto space-y-2">
+                    <!-- Fixed Wrap-Up Button + Topic Quick Chips -->
+                    <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+                        <button id="btn-wrap-up-chat" type="button" class="min-h-[44px] shrink-0 px-3 py-2 rounded-xl bg-mv-accent/15 hover:bg-mv-accent/25 border border-mv-accent/45 text-xs font-semibold text-mv-accent flex items-center gap-1.5 transition">
+                            <span>📖</span>
+                            <span>結束並整理成繪本／圖片</span>
+                        </button>
+                        <button type="button" data-theme-topic="拖延" class="topic-parable-chip min-h-[44px] shrink-0 px-3 py-2 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs theme-text-strong transition">
+                            🐌 拖延寓言
+                        </button>
+                        <button type="button" data-theme-topic="焦慮" class="topic-parable-chip min-h-[44px] shrink-0 px-3 py-2 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs theme-text-strong transition">
+                            🦌 焦慮寓言
+                        </button>
+                        <button type="button" data-theme-topic="放不下" class="topic-parable-chip min-h-[44px] shrink-0 px-3 py-2 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs theme-text-strong transition">
+                            🐿️ 放下寓言
+                        </button>
+                        <button type="button" data-theme-topic="考試壓力" class="topic-parable-chip min-h-[44px] shrink-0 px-3 py-2 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs theme-text-strong transition">
+                            🐦 壓力寓言
+                        </button>
+                        <button type="button" data-theme-topic="人際" class="topic-parable-chip min-h-[44px] shrink-0 px-3 py-2 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs theme-text-strong transition">
+                            🦊 人際寓言
+                        </button>
+                    </div>
+
+                    <form id="chat-form" class="flex items-end gap-2">
+                        <div class="flex-1 relative">
+                            <textarea
+                                id="chat-input"
+                                rows="1"
+                                placeholder="聊聊日常、說說心事，或請我講一則動物寓言..."
+                                class="w-full resize-none rounded-xl bg-mv-card border theme-border focus:border-mv-accent focus:ring-1 focus:ring-mv-accent px-3.5 py-2.5 text-base theme-text-strong placeholder-mv-muted outline-none transition max-h-32 leading-relaxed"
+                            ></textarea>
+                        </div>
+                        <button
+                            id="btn-send"
+                            type="submit"
+                            class="shrink-0 min-h-[46px] min-w-[68px] px-4 rounded-xl bg-mv-accent hover:bg-mv-accentHover disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-1.5 shadow-md transition"
+                        >
+                            <span>送出</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: 作品畫廊 (Gallery View) -->
+        <section id="view-gallery" class="h-full hidden flex-col bg-mv-bg">
+            <header class="shrink-0 bg-mv-panel border-b theme-border px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-serif text-lg sm:text-xl font-bold theme-text-strong flex items-center gap-2">
+                        <span class="text-mv-accent">✦</span>
+                        <span>繪本與插畫作品</span>
+                        <span id="gallery-count-badge" class="text-xs font-sans font-normal px-2.5 py-0.5 rounded-full bg-mv-card text-mv-muted border theme-border">0 件</span>
+                    </h2>
+                </div>
+
+                <!-- Filter Tabs -->
+                <div class="flex items-center gap-1 bg-mv-card p-1 rounded-xl border theme-border">
+                    <button type="button" data-gallery-filter="all" class="gallery-filter-btn active min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium bg-mv-accent text-white transition">
+                        全部
+                    </button>
+                    <button type="button" data-gallery-filter="storybook" class="gallery-filter-btn min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium text-mv-muted transition">
+                        📖 繪本
+                    </button>
+                    <button type="button" data-gallery-filter="illustration" class="gallery-filter-btn min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium text-mv-muted transition">
+                        🎨 插畫
+                    </button>
+                </div>
+            </header>
+
+            <div id="gallery-scroll-area" class="flex-1 overflow-y-auto">
+                <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-mv-panel">
+                    <!-- Gallery tiles injected dynamically -->
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Backdrop Dimmer -->
+    <div id="panel-backdrop"></div>
+
+    <!-- BOTTOM SHEET PANEL: 設定與資料管理 (Appearance, Custom Memory, Data Management) -->
+    <aside id="panel-settings" class="mv-slide-panel" aria-label="設定與資料管理">
+        <div class="max-w-4xl mx-auto px-4 sm:px-8 py-5 sm:py-7 space-y-6">
+            <div class="flex items-center justify-between gap-4 border-b theme-border pb-3">
+                <h3 class="font-serif text-xl font-bold theme-text-strong">設定與資料管理</h3>
+                <button type="button" class="close-panel-btn min-w-[44px] min-h-[44px] rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-mv-muted theme-text-strong flex items-center justify-center text-xl transition" title="關閉設定">
+                    ×
+                </button>
+            </div>
+
+            <!-- Section A: 外觀主題 (深色 / 淺色 / 跟隨系統) -->
+            <section class="p-4 rounded-2xl bg-mv-card/60 border theme-border space-y-3">
+                <h4 class="text-sm font-bold theme-text-strong">外觀主題</h4>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-theme-choice="dark" class="theme-choice-btn min-h-[44px] px-3 py-2 rounded-xl border theme-border text-xs sm:text-sm font-medium transition">
+                        🌙 深色（預設）
+                    </button>
+                    <button type="button" data-theme-choice="light" class="theme-choice-btn min-h-[44px] px-3 py-2 rounded-xl border theme-border text-xs sm:text-sm font-medium transition">
+                        ☀️ 淺色
+                    </button>
+                    <button type="button" data-theme-choice="system" class="theme-choice-btn min-h-[44px] px-3 py-2 rounded-xl border theme-border text-xs sm:text-sm font-medium transition">
+                        💻 跟隨系統
+                    </button>
+                </div>
+            </section>
+
+            <!-- Section B: 自定義記憶與隱私保護 -->
+            <section class="p-4 rounded-2xl bg-mv-card/60 border theme-border space-y-4">
+                <div>
+                    <h4 class="text-sm font-bold theme-text-strong">個人稱呼與偏好記憶</h4>
+                    <p class="text-xs text-mv-muted mt-1">
+                        僅儲存在本機瀏覽器。請勿填寫身分證字號、帳密、餘額、電話或地址等私密個資。
+                    </p>
+                </div>
+
+                <div id="privacy-warning-box" class="hidden p-3.5 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-100 text-xs leading-relaxed">
+                    <p class="font-bold text-rose-200">偵測到疑似私密個資，已阻擋儲存</p>
+                    <p id="privacy-warning-detail" class="mt-1"></p>
+                </div>
+
+                <form id="memory-form" class="space-y-3">
+                    <div>
+                        <label for="memory-nickname" class="block text-xs font-semibold theme-text-strong mb-1">希望如何稱呼你</label>
+                        <input
+                            id="memory-nickname"
+                            type="text"
+                            maxlength="20"
+                            placeholder="例如：小旅人、星辰、阿明（最多 20 字）"
+                            class="w-full rounded-xl bg-mv-panel border theme-border focus:border-mv-accent px-3.5 py-2.5 theme-text-strong placeholder-mv-muted outline-none"
+                        >
+                    </div>
+                    <div>
+                        <label for="memory-preferences" class="block text-xs font-semibold theme-text-strong mb-1">無害閱讀偏好</label>
+                        <textarea
+                            id="memory-preferences"
+                            rows="2"
+                            maxlength="150"
+                            placeholder="例如：喜歡畫眉鳥與老烏龜的故事、適合親子共讀..."
+                            class="w-full resize-none rounded-xl bg-mv-panel border theme-border focus:border-mv-accent px-3.5 py-2.5 theme-text-strong placeholder-mv-muted outline-none"
+                        ></textarea>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div class="flex items-center gap-2">
+                            <button id="btn-clear-memory" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-mv-panel border theme-border text-xs text-mv-muted hover:text-rose-400 transition">
+                                清除記憶
+                            </button>
+                            <button id="btn-confirm-clear-memory" type="button" class="hidden min-h-[44px] px-3.5 py-2 rounded-xl bg-rose-600 text-xs font-semibold text-white">
+                                確認清除？
+                            </button>
+                        </div>
+                        <button type="submit" class="min-h-[44px] px-5 py-2 rounded-xl bg-mv-accent hover:bg-mv-accentHover text-xs sm:text-sm font-semibold text-white transition">
+                            儲存記憶設定
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Section C: 資料管理（對話紀錄 / 繪本 / 圖檔：下載、刪除、匯出與空間用量） -->
+            <section class="p-4 rounded-2xl bg-mv-card/60 border theme-border space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-sm font-bold theme-text-strong">資料管理</h4>
+                    <span id="storage-usage-badge" class="text-xs px-2.5 py-1 rounded-lg bg-mv-panel border theme-border text-mv-muted">
+                        儲存空間用量：計算中...
+                    </span>
+                </div>
+
+                <!-- 3 Sub-tabs -->
+                <div class="grid grid-cols-3 gap-1.5 bg-mv-panel p-1 rounded-xl border theme-border">
+                    <button type="button" data-data-tab="sessions" class="data-mgmt-tab active min-h-[44px] px-2 py-1.5 rounded-lg text-xs font-semibold bg-mv-accent text-white transition">
+                        對話紀錄
+                    </button>
+                    <button type="button" data-data-tab="storybooks" class="data-mgmt-tab min-h-[44px] px-2 py-1.5 rounded-lg text-xs font-semibold text-mv-muted transition">
+                        繪本
+                    </button>
+                    <button type="button" data-data-tab="illustrations" class="data-mgmt-tab min-h-[44px] px-2 py-1.5 rounded-lg text-xs font-semibold text-mv-muted transition">
+                        圖檔
+                    </button>
+                </div>
+
+                <!-- Dynamic List for Active Data Tab -->
+                <div id="data-mgmt-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                    <!-- Items rendered dynamically -->
+                </div>
+
+                <!-- Global Data Actions -->
+                <div class="pt-3 border-t theme-border flex flex-wrap items-center justify-between gap-2">
+                    <button id="btn-export-all-json" type="button" class="min-h-[44px] px-4 py-2 rounded-xl bg-mv-panel hover:bg-mv-cardHover border theme-border text-xs font-semibold theme-text-strong transition">
+                        📦 全部匯出 (.json)
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btn-delete-all-data" type="button" class="min-h-[44px] px-4 py-2 rounded-xl bg-mv-panel hover:bg-rose-950/50 border theme-border text-xs font-semibold text-rose-400 transition">
+                            🗑️ 全部刪除
+                        </button>
+                        <button id="btn-confirm-delete-all-data" type="button" class="hidden min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 text-xs font-semibold text-white">
+                            確認清空全部資料？
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </aside>
+
+    <!-- LIGHTBOX & STORYBOOK READER MODAL (Desktop Spread + Mobile Single Page Swipe) -->
+    <div id="lightbox-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-5">
+        <div class="relative w-full max-w-5xl max-h-[94dvh] bg-mv-panel border theme-border rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            <!-- Modal Top Bar -->
+            <div class="shrink-0 px-4 sm:px-6 py-3 theme-surface-alt border-b theme-border flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <span id="modal-badge" class="text-[11px] font-semibold text-mv-accent block truncate">繪本閱讀</span>
+                    <h3 id="modal-title" class="font-serif text-base sm:text-xl font-bold theme-text-strong truncate">繪本標題</h3>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="btn-toggle-cast-drawer" type="button" class="hidden min-h-[44px] px-3 py-1.5 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs font-medium theme-text-strong flex items-center gap-1 transition">
+                        <span>🐾</span>
+                        <span class="hidden sm:inline">角色卡</span>
+                    </button>
+                    <button id="btn-download-spread-png" type="button" class="hidden min-h-[44px] px-3 py-1.5 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs font-medium theme-text-strong flex items-center gap-1 transition">
+                        <span>🖼️</span>
+                        <span>PNG</span>
+                    </button>
+                    <button id="btn-print-storybook-pdf" type="button" class="hidden min-h-[44px] px-3 py-1.5 rounded-xl bg-mv-accent/15 hover:bg-mv-accent/25 border border-mv-accent/40 text-xs font-semibold text-mv-accent flex items-center gap-1 transition">
+                        <span>🖨️</span>
+                        <span>PDF</span>
+                    </button>
+                    <button id="btn-close-modal" type="button" class="min-w-[44px] min-h-[44px] rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border theme-text-strong flex items-center justify-center text-xl transition" title="關閉">
+                        ×
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible Character Cast Drawer -->
+            <div id="cast-drawer" class="hidden shrink-0 bg-mv-card/90 border-b theme-border px-4 sm:px-6 py-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold theme-text-strong">角色一致性設定卡</span>
+                    <button id="btn-close-cast-drawer" type="button" class="text-xs text-mv-muted py-1 px-2">收起 ▲</button>
+                </div>
+                <div id="cast-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <!-- Modal Dynamic Body (Supports Touch Swipe Left/Right on Mobile) -->
+            <div id="modal-body" class="flex-1 overflow-y-auto touch-pan-y"></div>
+
+            <!-- Modal Bottom Controls -->
+            <div id="modal-footer" class="shrink-0 px-4 sm:px-6 py-2.5 theme-surface-alt border-t theme-border flex items-center justify-between gap-2"></div>
+        </div>
+    </div>
+
+    <!-- FIXED BOTTOM FOOTER BAR (Mobile-First 3 Tabs: 對話 / 作品 / 設定) -->
+    <footer id="footer" class="px-3 sm:px-6 flex items-center justify-between gap-2">
+        <div class="flex items-baseline gap-2 min-w-0">
+            <h1 class="text-sm sm:text-base font-bold tracking-wider theme-text-strong shrink-0">
+                FableAI
+            </h1>
+            <span class="hidden md:inline text-xs text-mv-muted truncate">
+                寓言故事對話機器人 · AI 乘三好全年齡陪伴
+            </span>
+        </div>
+
+        <nav class="flex items-center gap-1.5 sm:gap-2" aria-label="主導覽列">
+            <button id="nav-chat" type="button" class="nav-tab-btn active min-h-[44px] min-w-[72px] px-3.5 py-2 rounded-xl border border-transparent text-xs sm:text-sm font-semibold theme-text-strong flex items-center justify-center gap-1.5 transition">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                <span>對話</span>
+            </button>
+
+            <button id="nav-gallery" type="button" class="nav-tab-btn min-h-[44px] min-w-[72px] px-3.5 py-2 rounded-xl border border-transparent text-xs sm:text-sm font-semibold theme-text-strong flex items-center justify-center gap-1.5 transition">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                </svg>
+                <span>作品</span>
+            </button>
+
+            <button id="nav-settings" type="button" data-panel="panel-settings" class="panel-trigger-btn min-h-[44px] min-w-[72px] px-3.5 py-2 rounded-xl border border-transparent text-xs sm:text-sm font-semibold theme-text-strong flex items-center justify-center gap-1.5 transition">
+                <svg class="w-4 h-4 shrink-0 text-mv-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+                <span>設定</span>
+            </button>
+        </nav>
+    </footer>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[75] pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div class="px-4 py-2.5 rounded-full bg-mv-panel border border-mv-accent/50 text-xs sm:text-sm font-medium theme-text-strong shadow-xl flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-mv-accent"></span>
+            <span id="toast-message">訊息提示</span>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // Zero-Login & Privacy-First Configuration
+        // FableAI works immediately with no login, no API key, and no personal data.
+        // =========================================================================
+        const HELP_RESOURCES = {
+            peaceLine: "1925",
+            lifeLine: "1995",
+            teacherChang: "1980",
+            emergency: "110 / 119"
+        };
+
+        const STORAGE_KEYS = {
+            SESSIONS: "fableai_sessions_v3",
+            ACTIVE_SESSION: "fableai_active_session_v3",
+            MEMORY: "fableai_custom_memory_v3",
+            GALLERY: "fableai_gallery_v3",
+            THEME: "fableai_theme"
+        };
+
+        // Visual & Negative Prompts
+        const MASTER_STYLE_PROMPT = "soft painterly children's storybook illustration, digital gouache and soft oil texture, misty forest, muted sage green and warm cream palette, diffused morning sunlight through canopy, no outlines, subtle canvas grain, gentle atmospheric perspective, shallow depth of field, serene and contemplative mood, semi-realistic animals with expressive human-like faces, portrait 2:3 composition";
+
+        const NEGATIVE_PROMPT = "anime, chibi, thick cartoon outlines, neon colors, high saturation, harsh shadows, photorealistic, 3D render, sharp digital edges, glossy plastic look, text, letters, watermark, logo, extra limbs, deformed anatomy, inconsistent character design, gore, blood, violence, scary, creepy";
+
+        // Enumerated Visual Card Constants
+        const VALID_SCENES = ["竹林", "池塘", "闊葉林", "溪谷", "草坡", "結尾天空"];
+        const VALID_TIMES = ["morning", "noon", "evening", "night"];
+        const VALID_ACTIONS = ["standing", "sitting", "walking", "looking_back", "looking_up", "listening", "flying"];
+        const VALID_EMOTIONS = ["hopeful", "stressed", "dejected", "surprised", "guided", "enlightened", "calm", "free"];
+
+        const EMOTION_LIGHT_MAP = {
+            hopeful: "暖奶油光、柔綠晨霧",
+            stressed: "偏陰霧氣加重、前景枝葉收緊",
+            dejected: "低飽和冷綠薄霧、柔和垂光",
+            surprised: "林間微光聚焦、眼神凝注",
+            guided: "一束柔和晨光落在引導者身上",
+            enlightened: "暖光回歸、眼神明亮清澈",
+            calm: "柔和平靜、留白開闊",
+            free: "明亮藍天、白雲開闊遠景"
+        };
+
+        // =========================================================================
+        // ANIMAL_REGISTRY (10 Distinct Animals + Unknown Animal Fallback)
+        // =========================================================================
+        function getEyeExpression(emotion) {
+            if (emotion === "dejected" || emotion === "stressed") {
+                return "drooped";
+            }
+            if (emotion === "surprised" || emotion === "enlightened") {
+                return "wide";
+            }
+            return "calm";
+        }
+
+        function renderAnimalEyes(cx, cy, r, emotion) {
+            const expr = getEyeExpression(emotion);
+            if (expr === "drooped") {
+                return `
+                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#241E1A"/>
+                    <path d="M${cx - r - 1},${cy - 1} Q${cx},${cy + r * 0.5} ${cx + r + 1},${cy - 1}" stroke="#5A4636" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                `;
+            }
+            if (expr === "wide") {
+                return `
+                    <circle cx="${cx}" cy="${cy}" r="${r * 1.25}" fill="#1E1815"/>
+                    <circle cx="${cx - r * 0.35}" cy="${cy - r * 0.35}" r="${r * 0.48}" fill="#FFFFFF"/>
+                `;
+            }
+            return `
+                <circle cx="${cx}" cy="${cy}" r="${r}" fill="#221C18"/>
+                <circle cx="${cx - r * 0.3}" cy="${cy - r * 0.3}" r="${r * 0.36}" fill="#FFFFFF"/>
+            `;
+        }
+
+        function drawBird(opts = {}) {
+            const { action = "standing", emotion = "hopeful", isSecondary = false } = opts;
+            const x = isSecondary ? 185 : 345;
+            const y = action === "flying" ? 390 : (action === "sitting" ? 635 : 620);
+            const lookBackFlip = action === "looking_back" ? `translate(${x + 32}, ${y}) scale(-1, 1) translate(${-(x + 32)}, ${-y})` : "";
+            const headTilt = emotion === "dejected" ? 14 : (action === "looking_up" ? -18 : 0);
+
+            return `<g data-species="bird" transform="${lookBackFlip}">
+                <g transform="translate(${x}, ${y})">
+                    ${action === "flying" ? `
+                        <path d="M24,36 Q52,6 76,22 Q54,38 34,42 Z" fill="#8C4E2E"/>
+                        <path d="M20,38 Q-6,12 -22,28 Q-2,42 18,44 Z" fill="#A9623B"/>
+                    ` : `
+                        <line x1="26" y1="54" x2="22" y2="74" stroke="#6B3A2A" stroke-width="2.4" stroke-linecap="round"/>
+                        <line x1="36" y1="54" x2="38" y2="74" stroke="#6B3A2A" stroke-width="2.4" stroke-linecap="round"/>
+                    `}
+                    <polygon points="44,44 82,56 42,54" fill="#5A3624"/>
+                    <ellipse cx="32" cy="42" rx="21" ry="16" fill="#A9623B"/>
+                    <ellipse cx="28" cy="45" rx="13" ry="11" fill="#D49B6A" opacity="0.72"/>
+                    <g transform="rotate(${headTilt}, 20, 26)">
+                        <circle cx="20" cy="26" r="13" fill="#A9623B"/>
+                        <circle cx="17" cy="25" r="5.5" fill="#F2E8D0"/>
+                        ${renderAnimalEyes(17, 25, 3.1, emotion)}
+                        <polygon points="8,25 -1,28 8,31" fill="#D98A3C"/>
+                    </g>
+                </g>
+            </g>`;
+        }
+
+        function drawTortoise(opts = {}) {
+            const { action = "sitting", emotion = "guided", isSecondary = false } = opts;
+            const x = isSecondary ? 195 : 275;
+            const y = 648;
+            const lookBackFlip = action === "looking_back" ? `translate(${x + 55}, ${y}) scale(-1, 1) translate(${-(x + 55)}, ${-y})` : "";
+            const headTilt = emotion === "dejected" ? 12 : (action === "looking_up" ? -14 : 0);
+
+            return `<g data-species="tortoise" transform="${lookBackFlip}">
+                <g transform="translate(${x}, ${y})">
+                    <path d="M12,56 C12,16 100,16 100,56 Z" fill="#6B7F4A"/>
+                    <path d="M22,52 C26,25 86,25 90,52 Z" fill="#7C8760"/>
+                    <path d="M38,24 L34,52 M56,21 L56,52 M74,24 L78,52" stroke="#536538" stroke-width="1.6" opacity="0.55"/>
+                    <ellipse cx="28" cy="62" rx="11" ry="8" fill="#8D8B68"/>
+                    <ellipse cx="82" cy="62" rx="11" ry="8" fill="#8D8B68"/>
+                    <g transform="rotate(${headTilt}, 94, 48)">
+                        <path d="M92,46 Q116,35 123,48 Q125,58 106,58 L92,56 Z" fill="#9A9672"/>
+                        ${renderAnimalEyes(114, 46, 2.7, emotion)}
+                        <path d="M116,56 Q124,72 118,83" stroke="#F5F3EE" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.92"/>
+                        <path d="M111,57 Q116,70 112,80" stroke="#F5F3EE" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.78"/>
+                    </g>
+                </g>
+            </g>`;
+        }
+
+        function drawDeer(opts = {}) {
+            const { action = "standing", emotion = "hopeful", isSecondary = false } = opts;
+            const x = isSecondary ? 185 : 300;
+            const y = action === "sitting" ? 605 : 575;
+            const headFlip = action === "looking_back" ? "translate(28, 34) scale(-1, 1) translate(-28, -34)" : "";
+            const headTilt = emotion === "dejected" ? 18 : (action === "looking_up" ? -16 : 0);
+
+            return `<g data-species="deer">
+                <g transform="translate(${x}, ${y})">
+                    ${action === "sitting" ? `
+                        <ellipse cx="52" cy="108" rx="34" ry="12" fill="#9C6B3E"/>
+                    ` : `
+                        <line x1="34" y1="88" x2="30" y2="142" stroke="#9C6B3E" stroke-width="5" stroke-linecap="round"/>
+                        <line x1="46" y1="90" x2="46" y2="142" stroke="#B68454" stroke-width="5" stroke-linecap="round"/>
+                        <line x1="72" y1="88" x2="70" y2="142" stroke="#9C6B3E" stroke-width="5" stroke-linecap="round"/>
+                        <line x1="84" y1="88" x2="88" y2="142" stroke="#B68454" stroke-width="5" stroke-linecap="round"/>
+                    `}
+                    <ellipse cx="58" cy="76" rx="36" ry="22" fill="#B68454"/>
+                    <!-- White Dorsal Spots -->
+                    <circle cx="46" cy="68" r="3" fill="#F4EFE2" opacity="0.88"/>
+                    <circle cx="60" cy="65" r="3.2" fill="#F4EFE2" opacity="0.88"/>
+                    <circle cx="73" cy="69" r="2.8" fill="#F4EFE2" opacity="0.88"/>
+                    <circle cx="54" cy="76" r="2.6" fill="#F4EFE2" opacity="0.82"/>
+                    <circle cx="68" cy="76" r="2.6" fill="#F4EFE2" opacity="0.82"/>
+                    <!-- White Tail -->
+                    <ellipse cx="95" cy="70" rx="6" ry="9" fill="#F4EFE2"/>
+                    <!-- Neck & Head -->
+                    <path d="M26,72 L22,34 L38,36 L42,72 Z" fill="#B68454"/>
+                    <g transform="${headFlip} rotate(${headTilt}, 28, 34)">
+                        <ellipse cx="38" cy="14" rx="5" ry="13" transform="rotate(24, 38, 14)" fill="#A87444"/>
+                        <ellipse cx="26" cy="12" rx="5" ry="13" transform="rotate(-12, 26, 12)" fill="#B68454"/>
+                        <ellipse cx="22" cy="32" rx="16" ry="12" fill="#B68454"/>
+                        <ellipse cx="10" cy="35" rx="7" ry="6" fill="#E8DCC6"/>
+                        <circle cx="5" cy="34" r="2.4" fill="#2A211B"/>
+                        ${renderAnimalEyes(20, 30, 3.6, emotion)}
+                    </g>
+                </g>
+            </g>`;
+        }
+
+        function drawSquirrel(opts = {}) {
+            const { action = "sitting", emotion = "hopeful", isSecondary = false } = opts;
+            const x = isSecondary ? 195 : 320;
+            const y = 622;
+            const lookBackFlip = action === "looking_back" ? `translate(${x + 42}, ${y}) scale(-1, 1) translate(${-(x + 42)}, ${-y})` : "";
+            const headTilt = emotion === "dejected" ? 15 : (action === "looking_up" ? -16 : 0);
+
+            return `<g data-species="squirrel" transform="${lookBackFlip}">
+                <g transform="translate(${x}, ${y})">
+                    <!-- Large Fluffy Tail -->
+                    <path d="M52,78 C96,76 108,20 74,12 C52,8 48,34 58,48 C46,56 44,72 52,78 Z" fill="#8D4E2A"/>
+                    <path d="M58,72 C88,68 96,26 74,20 C60,16 56,36 62,48 Z" fill="#B36B3F" opacity="0.75"/>
+                    <!-- Body -->
+                    <ellipse cx="42" cy="64" rx="18" ry="22" fill="#9C5A34"/>
+                    <ellipse cx="34" cy="66" rx="10" ry="15" fill="#E6D5BE"/>
+                    <ellipse cx="44" cy="84" rx="13" ry="6" fill="#8D4E2A"/>
+                    <!-- Head -->
+                    <g transform="rotate(${headTilt}, 32, 36)">
+                        <ellipse cx="38" cy="20" rx="5" ry="9" fill="#8D4E2A"/>
+                        <circle cx="31" cy="36" r="15" fill="#9C5A34"/>
+                        <circle cx="17" cy="38" r="2.4" fill="#2B1E16"/>
+                        ${renderAnimalEyes(27, 34, 3.5, emotion)}
+                    </g>
+                </g>
+            </g>`;
+        }
+
+        function drawRabbit(opts = {}) {
+            const { action = "sitting", emotion = "hopeful", isSecondary = false } = opts;
+            const x = isSecondary ? 195 : 325;
+            const y = 624;
+            const lookBackFlip = action === "looking_back" ? `translate(${x + 38}, ${y}) scale(-1, 1) translate(${-(x + 38)}, ${-y})` : "";
+            const earDroop = emotion === "dejected" || emotion === "stressed" ? 28 : 0;
+
+            return `<g data-species="rabbit" transform="${lookBackFlip}">
+                <g transform="translate(${x}, ${y})">
+                    <circle cx="66" cy="72" r="9" fill="#F5F3EE"/>
+                    <ellipse cx="44" cy="64" rx="22" ry="19" fill="#A99F91"/>
+                    <ellipse cx="38" cy="82" rx="14" ry="6" fill="#93897B"/>
+                    <g>
+                        <ellipse cx="34" cy="14" rx="5.5" ry="18" transform="rotate(${10 + earDroop}, 34, 28)" fill="#93897B"/>
+                        <ellipse cx="26" cy="14" rx="5.5" ry="18" transform="rotate(${-6 + earDroop}, 26, 28)" fill="#A99F91"/>
+                        <ellipse cx="26" cy="15" rx="2.6" ry="13" transform="rotate(${-6 + earDroop}, 26, 28)" fill="#DFC5BC"/>
+                        <circle cx="26" cy="40" r="14" fill="#A99F91"/>
+                        <circle cx="13" cy="42" r="2.3" fill="#C98A84"/>
+                        ${renderAnimalEyes(22, 38, 3.5, emotion)}
+                    </g>
+                </g>
+            </g>`;
+        }
+
+        function drawOwl(opts = {}) {
+            const { action = "sitting", emotion = "guided", isSecondary = false } = opts;
+            const x = isSecondary ? 195 : 325;
+            const y = 612;
+            const lookBackFlip = action === "looking_back" ? `translate(${x + 36}, ${y}) scale(-1, 1) translate(${-(x + 36)}, ${-y})` : "";
+
+            return `<g data-species="owl" transform="${lookBackFlip}">
+                <g transform="translate(${x}, ${y})">
+                    <ellipse cx="36" cy="64" rx="23" ry="28" fill="#7B6A58"/>
+                    <ellipse cx="36" cy="68" rx="15" ry="20" fill="#E8DFC8"/>
+                    <path d="M16,48 Q8,68 20,86 Q28,70 24,50 Z" fill="#635445"/>
+                    <path d="M56,48 Q64,68 52,86 Q44,70 48,50 Z" fill="#635445"/>
+                    <circle cx="36" cy="34" r="20" fill="#7B6A58"/>
+                    <circle cx="29" cy="34" r="8.5" fill="#E8DFC8"/>
+                    <circle cx="43" cy="34" r="8.5" fill="#E8DFC8"/>
+                    ${renderAnimalEyes(29, 34, 3.6, emotion)}
+                    ${renderAnimalEyes(43, 34, 3.6, emotion)}
+                    <polygon points="33,38 39,38 36,45" fill="#D49A42"/>
+                </g>
+            </g>`;
+        }
+
+        function drawSnail(opts = {}) {
+            const { action = "walking", emotion = "hopeful", isSecondary = false } = opts;
+            const x = isSecondary ? 195 : 315;
+            const y = 648;
+            const lookBackFlip = action === "looking_back" ? `translate(${x + 48}, ${y}) scale(-1, 1) translate(${-(x + 48)}, ${-y})` : "";
+
+            return `<g data-species="snail" transform="${lookBackFlip}">
+                <g transform="translate(${x}, ${y})">
+                    <!-- Soft Snail Body -->
+                    <path d="M12,56 Q22,42 46,44 L86,48 Q98,52 94,58 L12,58 Z" fill="#C9D3A8"/>
+                    <!-- Warm-Brown Spiral Shell -->
+                    <circle cx="58" cy="34" r="22" fill="#A87B51"/>
+                    <path d="M58,34 m-14,0 a14,14 0 1,0 28,0 a10,10 0 1,0 -20,0 a6,6 0 1,0 12,0" stroke="#755132" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+                    <!-- Antennae & Eyes -->
+                    <line x1="22" y1="45" x2="14" y2="28" stroke="#9FB07E" stroke-width="2.4" stroke-linecap="round"/>
+                    <line x1="30" y1="44" x2="26" y2="26" stroke="#9FB07E" stroke-width="2.4" stroke-linecap="round"/>
+                    ${renderAnimalEyes(14, 27, 3.1, emotion)}
+                    ${renderAnimalEyes(26, 25, 3.1, emotion)}
+                </g>
+            </g>`;
+        }
+
+        function drawFox(opts = {}) {
+            const { action = "sitting", emotion = "hopeful", isSecondary = false } = opts;
+            const x = isSecondary ? 185 : 315;
+            const y = 616;
+            const lookBackFlip = action === "looking_back" ? `translate(${x + 46}, ${y}) scale(-1, 1) translate(${-(x + 46)}, ${-y})` : "";
+
+            return `<g data-species="fox" transform="${lookBackFlip}">
+                <g transform="translate(${x}, ${y})">
+                    <path d="M58,76 Q98,74 104,48 Q88,42 64,62 Z" fill="#C46A3B"/>
+                    <path d="M92,56 Q104,54 104,48 Q96,45 88,52 Z" fill="#F5F3EE"/>
+                    <ellipse cx="46" cy="66" rx="22" ry="20" fill="#C46A3B"/>
+                    <ellipse cx="35" cy="68" rx="11" ry="15" fill="#F5F3EE"/>
+                    <polygon points="22,26 18,6 32,20" fill="#8C4320"/>
+                    <polygon points="36,24 42,6 46,22" fill="#C46A3B"/>
+                    <ellipse cx="30" cy="36" rx="18" ry="14" fill="#C46A3B"/>
+                    <path d="M12,37 Q24,44 38,40 Q28,50 12,37 Z" fill="#F5F3EE"/>
+                    <circle cx="12" cy="37" r="2.4" fill="#231B16"/>
+                    ${renderAnimalEyes(25, 34, 3.3, emotion)}
+                </g>
+            </g>`;
+        }
+
+        function drawFrog(opts = {}) {
+            const { action = "sitting", emotion = "calm", isSecondary = false } = opts;
+            const x = isSecondary ? 205 : 330;
+            const y = 644;
+            const lookBackFlip = action === "looking_back" ? `translate(${x + 32}, ${y}) scale(-1, 1) translate(${-(x + 32)}, ${-y})` : "";
+
+            return `<g data-species="frog" transform="${lookBackFlip}">
+                <g transform="translate(${x}, ${y})">
+                    <ellipse cx="34" cy="44" rx="22" ry="16" fill="#6B9E58"/>
+                    <ellipse cx="30" cy="48" rx="14" ry="10" fill="#EEE7B8" opacity="0.8"/>
+                    <circle cx="24" cy="26" r="7" fill="#6B9E58"/>
+                    <circle cx="40" cy="26" r="7" fill="#6B9E58"/>
+                    ${renderAnimalEyes(24, 26, 3.4, emotion)}
+                    ${renderAnimalEyes(40, 26, 3.4, emotion)}
+                </g>
+            </g>`;
+        }
+
+        function drawCrane(opts = {}) {
+            const { action = "standing", emotion = "calm", isSecondary = false } = opts;
+            const x = isSecondary ? 190 : 320;
+            const y = 560;
+            const lookBackFlip = action === "looking_back" ? `translate(${x + 36}, ${y}) scale(-1, 1) translate(${-(x + 36)}, ${-y})` : "";
+
+            return `<g data-species="crane" transform="${lookBackFlip}">
+                <g transform="translate(${x}, ${y})">
+                    <line x1="38" y1="98" x2="36" y2="152" stroke="#4D545C" stroke-width="2.8" stroke-linecap="round"/>
+                    <line x1="48" y1="98" x2="52" y2="152" stroke="#4D545C" stroke-width="2.8" stroke-linecap="round"/>
+                    <ellipse cx="46" cy="84" rx="24" ry="16" fill="#F4F6F0"/>
+                    <polygon points="64,82 82,92 62,92" fill="#4D545C"/>
+                    <path d="M28,82 Q22,52 28,28" stroke="#F4F6F0" stroke-width="7" fill="none" stroke-linecap="round"/>
+                    <circle cx="28" cy="24" r="9" fill="#F4F6F0"/>
+                    <ellipse cx="30" cy="16" rx="4.5" ry="2.5" fill="#C84B3C"/>
+                    ${renderAnimalEyes(26, 24, 2.6, emotion)}
+                    <polygon points="19,24 2,27 19,29" fill="#7A7F84"/>
+                </g>
+            </g>`;
+        }
+
+        // Unknown Animal Fallback
+        function drawFallbackAnimal(speciesLabel, opts = {}) {
+            const { emotion = "hopeful", isSecondary = false } = opts;
+            const x = isSecondary ? 195 : 320;
+            const y = 626;
+            const safeLabel = escapeHtml(speciesLabel || "森林夥伴");
+
+            return `<g data-species="${safeLabel}">
+                <g transform="translate(${x}, ${y})">
+                    <ellipse cx="42" cy="58" rx="24" ry="20" fill="#8C7E6A"/>
+                    <circle cx="32" cy="34" r="16" fill="#9E8F7A"/>
+                    <circle cx="24" cy="20" r="6" fill="#8C7E6A"/>
+                    <circle cx="40" cy="20" r="6" fill="#8C7E6A"/>
+                    ${renderAnimalEyes(28, 33, 3.4, emotion)}
+                    <rect x="4" y="82" width="84" height="20" rx="10" fill="rgba(26,26,26,0.55)"/>
+                    <text x="46" y="96" text-anchor="middle" fill="#F5F3EE" font-size="10" font-family="Noto Sans TC, sans-serif">牠是：${safeLabel}</text>
+                </g>
+            </g>`;
+        }
+
+        const ANIMAL_REGISTRY = {
+            bird: {
+                zh: "畫眉鳥",
+                aliases: ["畫眉鳥", "畫眉", "翠笙", "小鳥", "鳥"],
+                prompt_block: "small chestnut-brown hwamei songbird, white spectacle eye-ring, large glossy dark eye with catchlight, short orange beak, dark brown streaked chest, long tail, thin legs",
+                draw: drawBird
+            },
+            tortoise: {
+                zh: "老烏龜",
+                aliases: ["老烏龜", "烏龜", "老龜", "靜舟"],
+                prompt_block: "elderly wise tortoise with thin white wispy beard, half-closed gentle eyes, soft smile, olive-green hexagonal shell, wrinkled mottled skin",
+                draw: drawTortoise
+            },
+            deer: {
+                zh: "小鹿",
+                aliases: ["小鹿", "梅花鹿", "斑點鹿", "鹿"],
+                prompt_block: "young warm-brown spotted deer with white dorsal spots, slender legs, large glossy dark eyes with catchlight",
+                draw: drawDeer
+            },
+            squirrel: {
+                zh: "松鼠",
+                aliases: ["大尾松鼠", "松鼠", "大尾"],
+                prompt_block: "chestnut-brown squirrel with a large fluffy tail, large glossy dark eyes with catchlight",
+                draw: drawSquirrel
+            },
+            rabbit: {
+                zh: "兔子",
+                aliases: ["小兔子", "兔子", "白兔", "灰兔"],
+                prompt_block: "soft grey-brown rabbit with long ears, round fluffy tail, large glossy dark eyes with catchlight",
+                draw: drawRabbit
+            },
+            owl: {
+                zh: "貓頭鷹",
+                aliases: ["老貓頭鷹", "貓頭鷹", "褐林鴞"],
+                prompt_block: "wise brown-grey owl with round facial disc, large calm eyes, soft layered feathers",
+                draw: drawOwl
+            },
+            snail: {
+                zh: "蝸牛",
+                aliases: ["小蝸牛", "蝸牛", "小蝸"],
+                prompt_block: "gentle forest snail with a warm-brown spiral shell, soft antennae, glossy dark eyes",
+                draw: drawSnail
+            },
+            fox: {
+                zh: "狐狸",
+                aliases: ["小狐狸", "狐狸"],
+                prompt_block: "gentle russet-orange fox with white-tipped bushy tail, pointed ears, large glossy dark eyes",
+                draw: drawFox
+            },
+            frog: {
+                zh: "青蛙",
+                aliases: ["小青蛙", "青蛙", "樹蛙", "小青"],
+                prompt_block: "small serene green tree frog with smooth matte skin and large glossy dark eyes",
+                draw: drawFrog
+            },
+            crane: {
+                zh: "白鶴",
+                aliases: ["白鶴", "丹頂鶴", "鶴"],
+                prompt_block: "graceful white crane with long slender neck and legs, calm dark eyes",
+                draw: drawCrane
+            }
+        };
+
+        function resolveSpeciesKey(raw) {
+            if (!raw) return null;
+            const normalized = String(raw).trim().toLowerCase();
+            if (ANIMAL_REGISTRY[normalized]) return normalized;
+            for (const [key, meta] of Object.entries(ANIMAL_REGISTRY)) {
+                if (meta.zh === raw || meta.aliases.some(a => raw.includes(a))) {
+                    return key;
+                }
+            }
+            return null;
+        }
+
+        // =========================================================================
+        // Procedural Watercolor & Gouache SVG Engine Driven by `visual` Card
+        // =========================================================================
+        let svgUniqueSeq = 100;
+        const renderedSvgCache = new Map();
+
+        function createProceduralWatercolorSVG(visual = {}, seedOffset = 7) {
+            const uid = `${seedOffset}_${++svgUniqueSeq}`;
+            const scene = VALID_SCENES.includes(visual.scene) ? visual.scene : "闊葉林";
+            const timeOfDay = VALID_TIMES.includes(visual.time_of_day) ? visual.time_of_day : "morning";
+            const action = VALID_ACTIONS.includes(visual.action) ? visual.action : "standing";
+            const emotion = VALID_EMOTIONS.includes(visual.emotion) ? visual.emotion : "hopeful";
+            const props = Array.isArray(visual.props) ? visual.props : [];
+            const isDharmaSky = scene === "結尾天空" || emotion === "free";
+            const isTense = emotion === "stressed" || emotion === "dejected";
+
+            let skyTop = "#C9D3A8";
+            let skyBot = "#EEE7B8";
+            let hillFar = "#8FA37A";
+            let hillMid = "#6B7F4A";
+            let hillNear = "#3F5A3A";
+            let rayColor = "#FFF8D6";
+
+            if (isDharmaSky) {
+                skyTop = "#6FA8D6";
+                skyBot = "#DDF0FA";
+                hillFar = "#9BBCD4";
+                hillMid = "#7C9B68";
+                hillNear = "#4C6B42";
+                rayColor = "#FFFFFF";
+            } else if (timeOfDay === "night") {
+                skyTop = "#263845";
+                skyBot = "#4B696B";
+                hillFar = "#3A524C";
+                hillMid = "#2C4038";
+                hillNear = "#1E2D26";
+                rayColor = "#DCEAF2";
+            } else if (timeOfDay === "evening") {
+                skyTop = "#C79B6E";
+                skyBot = "#F0D59E";
+                hillFar = "#8E8763";
+                hillMid = "#646945";
+                hillNear = "#3E4A32";
+                rayColor = "#FFE8B3";
+            } else if (isTense) {
+                skyTop = "#7C9178";
+                skyBot = "#B8C7AE";
+                hillFar = "#677D63";
+                hillMid = "#4D6349";
+                hillNear = "#354732";
+            }
+
+            const shift = (seedOffset % 5) * 16;
+
+            // Render Props Safely
+            let propsSvg = "";
+            if (props.includes("shadow")) {
+                propsSvg += `<ellipse cx="425" cy="742" rx="68" ry="15" fill="#2A3829" opacity="0.34" filter="url(#softEdge_${uid})"/>`;
+            }
+            if (props.includes("stone")) {
+                propsSvg += `
+                    <ellipse cx="320" cy="735" rx="165" ry="48" fill="#7A7F84" opacity="0.92" filter="url(#softEdge_${uid})"/>
+                    <ellipse cx="320" cy="716" rx="135" ry="24" fill="#8FA37A" opacity="0.55" filter="url(#softEdge_${uid})"/>
+                `;
+            }
+            if (props.includes("leaf")) {
+                propsSvg += `<ellipse cx="295" cy="728" rx="42" ry="14" fill="#6B9E58" opacity="0.88" filter="url(#softEdge_${uid})"/>`;
+            }
+            if (props.includes("acorn")) {
+                propsSvg += `
+                    <circle cx="285" cy="726" r="8" fill="#7A4928"/>
+                    <circle cx="302" cy="730" r="7.5" fill="#8C5632"/>
+                    <circle cx="294" cy="721" r="7.5" fill="#6B3E20"/>
+                `;
+            }
+
+            // Render Primary & Optional Secondary Animal
+            const primaryKey = resolveSpeciesKey(visual.species);
+            const primarySvg = primaryKey
+                ? ANIMAL_REGISTRY[primaryKey].draw({ action, emotion, isSecondary: false })
+                : drawFallbackAnimal(visual.species, { action, emotion, isSecondary: false });
+
+            let secondarySvg = "";
+            if (visual.secondary_species) {
+                const secKey = resolveSpeciesKey(visual.secondary_species);
+                secondarySvg = secKey
+                    ? ANIMAL_REGISTRY[secKey].draw({ action: "listening", emotion: "guided", isSecondary: true })
+                    : drawFallbackAnimal(visual.secondary_species, { action: "listening", emotion: "guided", isSecondary: true });
+            }
+
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">
+  <defs>
+    <linearGradient id="bgGrad_${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="${skyTop}"/>
+      <stop offset="65%" stop-color="${skyBot}"/>
+      <stop offset="100%" stop-color="${hillFar}"/>
+    </linearGradient>
+    <radialGradient id="sunGlow_${uid}" cx="${48 + (seedOffset % 15)}%" cy="${isDharmaSky ? 24 : 30}%" r="55%">
+      <stop offset="0%" stop-color="${rayColor}" stop-opacity="${isTense ? 0.32 : 0.75}"/>
+      <stop offset="55%" stop-color="${rayColor}" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="${rayColor}" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGouache_${uid}" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="softEdge_${uid}" x="-5%" y="-5%" width="110%" height="110%">
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
+  </defs>
+
+  <rect width="600" height="900" fill="url(#bgGrad_${uid})"/>
+  <rect width="600" height="900" fill="url(#sunGlow_${uid})"/>
+
+  ${timeOfDay === "night" ? `
+    <g fill="#F7F5EE" opacity="0.72">
+      <circle cx="140" cy="140" r="2.2"/><circle cx="260" cy="95" r="1.8"/>
+      <circle cx="430" cy="150" r="2.4"/><circle cx="490" cy="110" r="1.6"/>
+      <circle cx="465" cy="190" r="18" fill="#FFF7D6" opacity="0.82"/>
+    </g>
+  ` : `
+    <g opacity="${isTense ? 0.16 : 0.34}" filter="url(#softGouache_${uid})">
+      <polygon points="${180 + shift},0 ${290 + shift},0 ${430 + shift},900 ${110 + shift},900" fill="${rayColor}"/>
+      <polygon points="${340 - shift},0 ${420 - shift},0 ${560 - shift},900 ${280 - shift},900" fill="${rayColor}"/>
+    </g>
+  `}
+
+  ${isDharmaSky ? `
+    <g filter="url(#softGouache_${uid})" opacity="0.85">
+      <ellipse cx="170" cy="210" rx="135" ry="44" fill="#FFFFFF"/>
+      <ellipse cx="240" cy="195" rx="95" ry="38" fill="#F7FBFF"/>
+      <ellipse cx="445" cy="285" rx="145" ry="42" fill="#FFFFFF"/>
+    </g>
+  ` : scene === "竹林" ? `
+    <g opacity="0.34" filter="url(#softGouache_${uid})">
+      <rect x="${70 + shift}" y="0" width="16" height="900" fill="${hillNear}"/>
+      <rect x="${135 + shift}" y="0" width="10" height="900" fill="${hillMid}"/>
+      <rect x="${455 - shift}" y="0" width="18" height="900" fill="${hillNear}"/>
+      <rect x="${515 - shift}" y="0" width="12" height="900" fill="${hillMid}"/>
+      <line x1="0" y1="340" x2="600" y2="270" stroke="${hillMid}" stroke-width="8"/>
+    </g>
+  ` : `
+    <g opacity="0.24" filter="url(#softGouache_${uid})">
+      <circle cx="${110 + shift}" cy="240" r="120" fill="${hillMid}"/>
+      <circle cx="${490 - shift}" cy="260" r="135" fill="${hillMid}"/>
+    </g>
+  `}
+
+  <!-- Far & Midground Hills -->
+  <path d="M0,560 Q160,${500 + (seedOffset % 22)} 330,545 T600,520 L600,900 L0,900 Z" fill="${hillFar}" opacity="0.72" filter="url(#softEdge_${uid})"/>
+  <path d="M0,650 Q210,605 410,645 T600,625 L600,900 L0,900 Z" fill="${hillMid}" opacity="0.88" filter="url(#softEdge_${uid})"/>
+
+  ${scene === "池塘" || scene === "溪谷" || props.includes("water") ? `
+    <ellipse cx="300" cy="748" rx="290" ry="68" fill="#4F86A3" opacity="0.72" filter="url(#softEdge_${uid})"/>
+    <ellipse cx="300" cy="744" rx="185" ry="24" fill="#C9D3A8" opacity="0.32" filter="url(#softGouache_${uid})"/>
+  ` : ""}
+
+  ${propsSvg}
+  ${secondarySvg}
+  ${primarySvg}
+
+  <!-- Foreground Framing -->
+  <path d="M0,805 Q180,775 340,815 T600,795 L600,900 L0,900 Z" fill="${hillNear}" opacity="0.95"/>
+</svg>`;
+
+            return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        }
+
+        function getOrRenderVisualSVG(visual, seedOffset = 7) {
+            const cacheKey = JSON.stringify({ visual, seedOffset });
+            if (renderedSvgCache.has(cacheKey)) {
+                return renderedSvgCache.get(cacheKey);
+            }
+            const dataUrl = createProceduralWatercolorSVG(visual, seedOffset);
+            renderedSvgCache.set(cacheKey, dataUrl);
+            return dataUrl;
+        }
+
+        // =========================================================================
+        // Build Visual Card `visual` From Text (Keyword Rules + Cast Fallback)
+        // =========================================================================
+        function buildVisualFromText(pageText, cast = [], pageIndex = 0, totalPages = 1, customWish = "") {
+            const combined = `${pageText || ""} ${customWish || ""}`;
+            const foundSpecies = [];
+
+            const matches = [];
+            for (const [key, meta] of Object.entries(ANIMAL_REGISTRY)) {
+                for (const alias of meta.aliases) {
+                    const pos = combined.indexOf(alias);
+                    if (pos !== -1) {
+                        matches.push({ key, pos });
+                        break;
+                    }
+                }
+            }
+            matches.sort((a, b) => a.pos - b.pos);
+            matches.forEach(m => {
+                if (!foundSpecies.includes(m.key)) foundSpecies.push(m.key);
+            });
+
+            let species = foundSpecies[0] || resolveSpeciesKey(cast[0]?.species) || resolveSpeciesKey(cast[0]?.name) || "deer";
+            let secondary_species = foundSpecies[1] || null;
+
+            let scene = "闊葉林";
+            if (pageIndex === totalPages - 1 && totalPages > 1 && /(藍天|開闊|遠方|自在|天空)/.test(combined)) {
+                scene = "結尾天空";
+            } else if (/(池|水|岸|漣漪)/.test(combined)) {
+                scene = "池塘";
+            } else if (/(溪|流水|石頭|青苔|苔石)/.test(combined)) {
+                scene = "溪谷";
+            } else if (/(竹)/.test(combined)) {
+                scene = "竹林";
+            } else if (/(草|坡|山頂|遠方|天空|風箏)/.test(combined)) {
+                scene = pageIndex === totalPages - 1 ? "結尾天空" : "草坡";
+            }
+
+            let time_of_day = "morning";
+            if (/(夜|晚|星|月)/.test(combined)) {
+                time_of_day = "night";
+            } else if (/(黃昏|夕陽|傍晚|秋末)/.test(combined)) {
+                time_of_day = "evening";
+            } else if (/(正午|中午)/.test(combined)) {
+                time_of_day = "noon";
+            }
+
+            let emotion = pageIndex === 0 ? "hopeful" : "guided";
+            if (/(嘆氣|沮喪|低下頭|低頭|喪氣|難過)/.test(combined)) {
+                emotion = "dejected";
+            } else if (/(緊張|著急|焦急|喘|不安|逼|慌|戰戰兢兢)/.test(combined)) {
+                emotion = "stressed";
+            } else if (/(驚|嚇|忽然|發現|愣)/.test(combined)) {
+                emotion = "surprised";
+            } else if (/(領悟|明白|恍然|眼睛一亮)/.test(combined)) {
+                emotion = "enlightened";
+            } else if (/(微笑|輕鬆|放下|深呼吸|平靜|垂了下來|安穩)/.test(combined)) {
+                emotion = pageIndex === totalPages - 1 ? "free" : "calm";
+            }
+
+            let action = "standing";
+            if (/(回頭)/.test(combined)) {
+                action = "looking_back";
+            } else if (/(抬頭|仰望)/.test(combined)) {
+                action = "looking_up";
+            } else if (/(坐|靠|蹲|停在)/.test(combined)) {
+                action = "sitting";
+            } else if (/(走|跑|爬|端|挪)/.test(combined)) {
+                action = "walking";
+            } else if (/(飛)/.test(combined) && species === "bird") {
+                action = "flying";
+            } else if (/(聽|問)/.test(combined)) {
+                action = "listening";
+            }
+
+            const props = [];
+            if (/(影子)/.test(combined)) props.push("shadow");
+            if (/(石|苔)/.test(combined)) props.push("stone");
+            if (/(松果|栗子)/.test(combined)) props.push("acorn");
+            if (/(葉|荷葉|芋葉)/.test(combined)) props.push("leaf");
+            if (/(水|泉|溪|池)/.test(combined)) props.push("water");
+
+            const zhSpecies = ANIMAL_REGISTRY[species]?.zh || species;
+            const actionZhMap = {
+                standing: "靜靜站立",
+                sitting: "安靜歇息",
+                walking: "邁步前行",
+                looking_back: "回頭張望",
+                looking_up: "抬頭仰望",
+                listening: "側耳傾聽",
+                flying: "展翅輕飛"
+            };
+            const emotionZhMap = {
+                hopeful: "神情帶著期盼",
+                stressed: "略顯緊張焦急",
+                dejected: "低頭有些失落",
+                surprised: "驚訝地停下腳步",
+                guided: "專注傾聽引導",
+                enlightened: "眼神明亮有所領悟",
+                calm: "神情平和放鬆",
+                free: "自在舒展身心"
+            };
+
+            const brief = `${zhSpecies}在${scene}${actionZhMap[action]}，${emotionZhMap[emotion]}`.slice(0, 40);
+
+            return {
+                species,
+                secondary_species,
+                scene,
+                time_of_day,
+                action,
+                emotion,
+                props,
+                brief
+            };
+        }
+
+        function deriveCameraFromVisual(visual, pageIndex, totalPages) {
+            if (pageIndex === 0) return "wide";
+            if (pageIndex === totalPages - 1) return "low_angle";
+            if (visual.action === "looking_back" || visual.emotion === "surprised" || visual.emotion === "enlightened") {
+                return "close_up";
+            }
+            if (visual.secondary_species) return "medium_two_shot";
+            return "medium_two_shot";
+        }
+
+        function composeImagePromptFromVisual(visual, camera) {
+            const primaryMeta = ANIMAL_REGISTRY[visual.species];
+            const secMeta = visual.secondary_species ? ANIMAL_REGISTRY[visual.secondary_species] : null;
+            const castDesc = [
+                primaryMeta ? primaryMeta.prompt_block : visual.species,
+                secMeta ? secMeta.prompt_block : ""
+            ].filter(Boolean).join(", ");
+            const lightDesc = EMOTION_LIGHT_MAP[visual.emotion] || EMOTION_LIGHT_MAP.hopeful;
+
+            return `${MASTER_STYLE_PROMPT}, ${castDesc}, Scene: ${visual.brief}, Setting: ${visual.scene}, ${visual.time_of_day}, light: ${lightDesc}, Camera: ${camera}, subject fills about 40% of the frame, consistent character design`;
+        }
+
+        // =========================================================================
+        // Automatic Storybook Consistency Self-Test (`?debug=1` + Post-Gen)
+        // =========================================================================
+        function runStorybookSelfTest(book) {
+            const results = [];
+            if (!book || !book.cover || !book.dharma || !Array.isArray(book.pages) || book.pages.length === 0) {
+                results.push({ pass: false, page: "結構", reason: "缺少封面、內頁或法語頁" });
+                return results;
+            }
+
+            const castKeys = new Set(
+                (book.cast || []).map(c => resolveSpeciesKey(c.species) || resolveSpeciesKey(c.name)).filter(Boolean)
+            );
+
+            book.pages.forEach((pg, idx) => {
+                const pageNum = idx + 1;
+                const v = pg.visual || {};
+                const svgDataUrl = pg.imageUrl || getOrRenderVisualSVG(v, 20 + idx);
+                const decodedSvg = decodeURIComponent(svgDataUrl.replace(/^data:image\/svg\+xml;charset=utf-8,/, ""));
+
+                const inRegistry = Boolean(ANIMAL_REGISTRY[v.species]);
+                const inCast = castKeys.size === 0 || castKeys.has(v.species);
+                if (!inRegistry || !inCast) {
+                    results.push({ pass: false, page: pageNum, reason: `第 ${pageNum} 頁主角 (${v.species}) 不在角色卡中` });
+                } else {
+                    results.push({ pass: true, page: pageNum, reason: `第 ${pageNum} 頁角色 (${ANIMAL_REGISTRY[v.species].zh}) 符合角色卡` });
+                }
+
+                for (const [key, meta] of Object.entries(ANIMAL_REGISTRY)) {
+                    if (meta.aliases.some(a => (pg.text || "").includes(a))) {
+                        if (v.species !== key && v.secondary_species !== key) {
+                            results.push({ pass: false, page: pageNum, reason: `第 ${pageNum} 頁文字提到「${meta.zh}」，但畫面卡為「${v.species}」` });
+                        }
+                        break;
+                    }
+                }
+
+                const expectedAttr = `data-species="${v.species}"`;
+                if (!decodedSvg.includes(expectedAttr)) {
+                    results.push({ pass: false, page: pageNum, reason: `第 ${pageNum} 頁 SVG 缺少 ${expectedAttr}` });
+                } else {
+                    results.push({ pass: true, page: pageNum, reason: `第 ${pageNum} 頁 SVG 已確認繪製 ${expectedAttr}` });
+                }
+
+                if (!pg.image_prompt || !v.brief || !pg.image_prompt.includes(v.brief)) {
+                    results.push({ pass: false, page: pageNum, reason: `第 ${pageNum} 頁 image_prompt 未包含 visual.brief` });
+                }
+
+                if (idx > 0) {
+                    const prevV = book.pages[idx - 1].visual || {};
+                    const identical = prevV.species === v.species && prevV.scene === v.scene && prevV.action === v.action && prevV.emotion === v.emotion;
+                    if (identical && book.pages[idx - 1].text !== pg.text) {
+                        results.push({ pass: false, page: pageNum, reason: `第 ${pageNum} 頁與前一頁畫面卡完全相同` });
+                    }
+                }
+            });
+
+            return results;
+        }
+
+        function renderDebugBannerIfEnabled(book) {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get("debug") !== "1") return;
+            const banner = document.getElementById("debug-selftest-banner");
+            if (!banner || !book) return;
+
+            const checks = runStorybookSelfTest(book);
+            const fails = checks.filter(c => !c.pass);
+            banner.classList.remove("hidden");
+            banner.innerHTML = `
+                <div class="flex items-center justify-between font-bold mb-1">
+                    <span>[DEBUG ?debug=1] 《${escapeHtml(book.title)}》圖文一致自測：${fails.length === 0 ? "✅ 全部 PASS" : `❌ ${fails.length} 項 FAIL`}</span>
+                    <button type="button" onclick="this.closest('#debug-selftest-banner').classList.add('hidden')" class="px-2 py-0.5 rounded bg-mv-card">關閉</button>
+                </div>
+                <div class="space-y-0.5">
+                    ${checks.map(c => `<div class="${c.pass ? "text-emerald-400" : "text-rose-400 font-semibold"}">${c.pass ? "PASS" : "FAIL"} · ${escapeHtml(c.reason)}</div>`).join("")}
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // Canonical Cast & All-Ages Curated Parable Library
+        // =========================================================================
+        const CANONICAL_CAST = {
+            cuisheng: {
+                id: "protagonist",
+                name: "翠笙",
+                species: "bird",
+                signature_feature: "白色眼圈與胸前深褐條紋",
+                colors: ["#A9623B", "#5A3624", "#F2E8D0"],
+                prompt_block: ANIMAL_REGISTRY.bird.prompt_block
+            },
+            jingzhou: {
+                id: "guide",
+                name: "靜舟",
+                species: "tortoise",
+                signature_feature: "白色細長鬚與橄欖綠六角龜殼",
+                colors: ["#7C8760", "#B59E62", "#E4E2D8"],
+                prompt_block: ANIMAL_REGISTRY.tortoise.prompt_block
+            }
+        };
+
+        const SAFE_ALL_AGES_PARABLES = [
+            {
+                title: "調琴弦的畫眉鳥",
+                dharmaTitle: "不繃不鬆",
+                topic: "考試壓力",
+                coreCultivation: "中道",
+                empathyOpening: "把自己逼得太緊、生怕一鬆手就落後的時候，心裡的弦確實很容易發疼。",
+                narrativeParagraph: "霧氣氤氳的竹林深處，畫眉鳥翠笙正為了秋日林間歌會日夜苦練。牠把嗓音吊得極高，連清晨露水都來不及喝一口，羽毛也因焦躁而蓬亂。池塘邊的老烏龜靜舟緩緩探出頭，指著岸石旁一把古琴問道：「翠笙，這琴弦若擰得緊繃到極致，會發出什麼聲音？」翠笙喘著氣答：「當然是最高亢嘹亮的音！」老烏龜微微一笑，輕輕撥動緊繃的琴弦，「錚」的一聲，弦應聲而斷。老烏龜又把另一根弦鬆得垂落石面，再撥一下，只剩沉悶的「噗噗」聲。翠笙望著斷弦，忽然愣在竹枝上，一句話也說不出來。",
+                wisdomParagraph: "人心之所以疲憊不堪，往往不是因為不夠努力，而是執著於「非得緊繃才算精進」的偏執。《論語》有云：「過猶不及。」佛門《四十二章經》亦以琴弦為喻，道出弦太緊則易斷、太鬆則不成聲，唯有不緩不急才能彈出和雅清音。修行與生活皆然，把過度用力的心稍微鬆開半分，讓呼吸回到當下，才能在平和覺知裡走得長遠。",
+                scriptureQuotes: [
+                    { source: "《論語》", quote: "過猶不及" },
+                    { source: "《四十二章經》", quote: "弦急則斷，弦緩不鳴，不急不緩乃得其音" }
+                ],
+                cast: [CANONICAL_CAST.cuisheng, CANONICAL_CAST.jingzhou],
+                visualScenePrompt: "畫眉鳥在竹林池塘邊聽老烏龜彈古琴，晨霧柔光"
+            },
+            {
+                title: "捧著滿水杯的小鹿",
+                dharmaTitle: "安住當下",
+                topic: "焦慮",
+                coreCultivation: "覺知",
+                empathyOpening: "腦海裡同時轉著明天的十件事，讓當下的每一步都走得戰戰兢兢，真的很辛苦。",
+                narrativeParagraph: "清晨的闊葉林裡，斑點小鹿受託把一碗清泉端給山坡上的老貓頭鷹。小鹿一邊走，一邊忍不住回頭看身後的影子與落葉，又抬頭擔心前方雲層會不會突然下雨。「萬一滑倒怎麼辦？萬一泉水灑光怎麼辦？」牠越想越慌，腳步越來越急，眼神卻始終沒看著腳下的石階。結果一腳踩空，清泉潑了滿身。老貓頭鷹從樹梢飛下，遞給牠一片寬大的芋葉盛水，輕聲說：「你剛才眼睛看了天空、看了身後，唯獨沒看碗裡的水面。」小鹿低頭望著芋葉裡靜止的水珠，耳朵終於慢慢垂了下來。",
+                wisdomParagraph: "焦慮的根源，常在於心神提前跑到未來的風雨裡淋濕自己，卻忘了照顧腳下這一刻。《金剛經》說：「應無所住而生其心。」當我們不再被還沒發生的擔憂牽著走，只是單純把目光收回到眼前的呼吸與步伐，心湖的漣漪便會自然平息。安住於當下的覺知，本身就是最安穩的力量。",
+                scriptureQuotes: [
+                    { source: "《金剛經》", quote: "應無所住而生其心" }
+                ],
+                cast: [
+                    {
+                        id: "protagonist",
+                        name: "小鹿",
+                        species: "deer",
+                        signature_feature: "背上雪白斑點與修長細腿",
+                        colors: ["#B68454", "#F4EFE2", "#6B7F4A"],
+                        prompt_block: ANIMAL_REGISTRY.deer.prompt_block
+                    },
+                    {
+                        id: "guide",
+                        name: "老貓頭鷹",
+                        species: "owl",
+                        signature_feature: "圓潤臉盤與大眼",
+                        colors: ["#7B6A58", "#E8DFC8", "#8FA37A"],
+                        prompt_block: ANIMAL_REGISTRY.owl.prompt_block
+                    }
+                ],
+                visualScenePrompt: "小鹿在闊葉林看著芋葉上的水珠，老貓頭鷹在旁陪伴"
+            },
+            {
+                title: "背著十顆松果的松鼠",
+                dharmaTitle: "鬆手即寬",
+                topic: "放不下",
+                coreCultivation: "放下",
+                empathyOpening: "把曾經在意的人事物緊緊抱在懷裡不肯鬆手，雙手滿了，反而接不住新的陽光。",
+                narrativeParagraph: "秋末的溪谷邊，大尾松鼠懷裡死死抱著十顆去年的乾瘪松果，連走路都得側著身子挪動。樹梢上的白鶴見狀，銜來一顆剛熟透、散發清香的新鮮栗子遞給牠：「快接著，這顆可甜了！」松鼠急得直跺腳：「不行不行，我一鬆手，舊松果就會掉進溪水裡！」白鶴笑著問：「可你懷裡抱得這麼滿，連一口都騰不出嘴來吃呀。」松鼠低頭看著懷裡已經發硬的舊果子，又看看眼前飽滿的新栗子，爪子微微顫抖著停在半空。",
+                wisdomParagraph: "人之所以在過去的遺憾或得失裡打轉，是因為誤以為「緊抓不放」就能守住安全感。《道德經》有言：「知足者富。」真正的豐足並非雙手塞滿重擔，而是懂得在適當的時候鬆開掌心。當你願意放下已經過去的舊執念，心田才能騰出清朗的空間，迎接眼前正在發生的善緣與喜悅。",
+                scriptureQuotes: [
+                    { source: "《道德經》", quote: "知足者富" }
+                ],
+                cast: [
+                    {
+                        id: "protagonist",
+                        name: "大尾",
+                        species: "squirrel",
+                        signature_feature: "蓬鬆栗棕色大尾巴",
+                        colors: ["#9C5A34", "#D8C8B4", "#6B7F4A"],
+                        prompt_block: ANIMAL_REGISTRY.squirrel.prompt_block
+                    },
+                    {
+                        id: "guide",
+                        name: "白鶴",
+                        species: "crane",
+                        signature_feature: "修長白頸與優雅長腿",
+                        colors: ["#F4F6F0", "#5A626A", "#8FA37A"],
+                        prompt_block: ANIMAL_REGISTRY.crane.prompt_block
+                    }
+                ],
+                visualScenePrompt: "松鼠在溪谷抱著松果抬頭看著白鶴"
+            },
+            {
+                title: "一步爬過苔石的蝸牛",
+                dharmaTitle: "眼前一寸",
+                topic: "拖延",
+                coreCultivation: "精進",
+                empathyOpening: "看著眼前龐大的目標覺得無從下手，結果越拖越自責，這種卡住的感覺並不是你的錯。",
+                narrativeParagraph: "雨後的青苔山坡下，小蝸牛望著高聳的大岩石嘆了三天三夜的氣。「石頭這麼高，我爬到山頂得花多少天啊？還是等明天力氣大一點再開始吧。」旁邊的小青蛙蹲在荷葉上，看著牠在原地畫了一百個小圈圈，忍不住問：「你這三天畫圈圈走的路，夠不夠爬上石頭的一半？」小蝸牛一愣，低頭量了量自己留下的銀色痕跡，這才發現原來原地猶豫消耗的力氣，比真正往前挪動一寸還要多得多。",
+                wisdomParagraph: "拖延背後往往藏著對「不夠完美」的畏懼，讓我們把遠方的終點想得太沉重，卻忽略了當下最微小的那一步。佛家講「正精進」，不是要人一口氣飛躍高山，而是不懈怠、不自責地把心安放在眼前這一寸路。只要肯抬起腳步走出一毫米，原本看似遙不可及的風景，便已經開始向你靠近。",
+                scriptureQuotes: [
+                    { source: "《道德經》", quote: "上善若水" }
+                ],
+                cast: [
+                    {
+                        id: "protagonist",
+                        name: "小蝸",
+                        species: "snail",
+                        signature_feature: "暖棕色螺旋紋外殼",
+                        colors: ["#A87B51", "#C9D3A8", "#7A7F84"],
+                        prompt_block: ANIMAL_REGISTRY.snail.prompt_block
+                    },
+                    {
+                        id: "guide",
+                        name: "小青",
+                        species: "frog",
+                        signature_feature: "青翠皮膚與圓亮大眼",
+                        colors: ["#6B9E58", "#EEE7B8", "#4F86A3"],
+                        prompt_block: ANIMAL_REGISTRY.frog.prompt_block
+                    }
+                ],
+                visualScenePrompt: "蝸牛在溪谷苔石前準備向上爬，青蛙在荷葉上微笑陪伴"
+            },
+            {
+                title: "溪畔交換果實的狐狸與兔子",
+                dharmaTitle: "心寬路廣",
+                topic: "人際",
+                coreCultivation: "慈悲",
+                empathyOpening: "在意別人的眼光、擔心被誤解或非得爭出對錯時，心裡往往會築起一道高牆。",
+                narrativeParagraph: "溪谷兩端住著小狐狸與灰兔子。某天早晨，一顆紅蘋果滾到溪邊石縫裡，小狐狸伸爪去撥，灰兔子卻以為牠要搶走自己早起發現的果子，氣得背過身去不說話。小狐狸也覺得委屈，心想：「我明明是怕蘋果掉進水裡！」兩人就這樣在草坡上背對背坐了整個上午。直到午后微風吹過，小狐狸輕輕把蘋果推到石頭中央，轉頭說：「這顆蘋果很大，我們一人一半吧。」灰兔子回頭看見小狐狸溫和的眼神，長耳朵輕輕動了動，慢慢靠了過去。",
+                wisdomParagraph: "人際之間的隔閡，大多源自於「只站在自己的角度揣測對方」，把一次小小的誤會放大成非贏不可的對立。《道德經》說：「上善若水，水善利萬物而不爭。」當我們願意先放下防備與勝負心，用善意踏出靠近的一步，原本冰冷的距離便會像晨霧遇見陽光般自然消融。",
+                scriptureQuotes: [
+                    { source: "《道德經》", quote: "上善若水" }
+                ],
+                cast: [
+                    {
+                        id: "protagonist",
+                        name: "小狐狸",
+                        species: "fox",
+                        signature_feature: "白尾尖與暖橘毛色",
+                        colors: ["#C46A3B", "#F5F3EE", "#6B7F4A"],
+                        prompt_block: ANIMAL_REGISTRY.fox.prompt_block
+                    },
+                    {
+                        id: "guide",
+                        name: "灰兔子",
+                        species: "rabbit",
+                        signature_feature: "長耳朵與圓絨尾",
+                        colors: ["#A99F91", "#F5F3EE", "#8FA37A"],
+                        prompt_block: ANIMAL_REGISTRY.rabbit.prompt_block
+                    }
+                ],
+                visualScenePrompt: "狐狸與兔子在溪谷草坡旁和解靠近，午後暖光"
+            }
+        ];
+
+        // =========================================================================
+        // Application State
+        // =========================================================================
+        const state = {
+            sessions: [],
+            activeSessionId: null,
+            customMemory: { nickname: "", preferences: "" },
+            gallery: [],
+            galleryFilter: "all",
+            dataMgmtTab: "sessions",
+            theme: "dark",
+            activeView: "chat",
+            activePanel: null,
+            isGenerating: false,
+            chatCursor: 0,
+            listeningCursor: 0,
+            modalState: {
+                isOpen: false,
+                type: "storybook",
+                item: null,
+                pageIndex: 0
+            }
+        };
+
+        // =========================================================================
+        // Zero-Login Real-Time Conversational & Deconstructive Listening Pools
+        // =========================================================================
+        const BUILT_IN_CHAT_POOL = [
+            "你好呀！歡迎來到霧林，今天過得還順心嗎？",
+            "哈囉！很高興在這裡遇見你，想隨便聊聊什麼都可以。",
+            "安安！霧林裡今天微風輕輕的，你那邊的天氣怎麼樣？",
+            "嗨！我在這裡陪著你，想到什麼日常小事都可以說說。",
+            "你好呀，忙碌之餘能喘口氣聊幾句也很不錯呢。",
+            "哈囉！今天有沒有遇見什麼有趣或讓你會心一笑的小事？",
+            "嗨！歡迎隨時來坐坐，不管是閒聊還是聽故事我都樂意。",
+            "你好！我在聽呢，今天有什麼想分享的生活片段嗎？",
+            "哈囉呀，慢慢來不著急，我們就輕鬆地聊一聊吧。",
+            "嗨！很高興能和你說說話，今天的心情還好嗎？",
+            "你好！霧林的大門隨時為你敞開，想聊什麼話題呢？",
+            "哈囉！願你今天也有一份安穩的好心情。"
+        ];
+
+        const BUILT_IN_LISTENING_POOL = [
+            "謝謝你願意把心裡的感受說出來。聽起來這段時間你一個人承擔了不少重量。如果先不急著評價對錯，在你的經驗裡，這份感受是從什麼時候開始慢慢累積起來的呢？",
+            "我在這裡，安靜地聽你說。當情緒變得這麼滿的時候，確實會讓人覺得連呼吸都有點吃力。除了現在這個讓你喘不過氣的角度之外，這幾天裡有沒有哪個瞬間讓你感覺稍微不同一點點？",
+            "能把這麼不容易的心情講出口，本身就很需要力氣。我不會急著給你任何建議，只是想多了解一點：在那個讓你覺得最難受的時刻，心裡最在意的聲音是什麼呢？",
+            "我聽見你心裡的委屈與疲憊了，那些感受都是真實的。如果暫時把「必須馬上解決」的壓力放在一旁，你最希望此刻的自己能被怎麼樣對待呢？",
+            "謝謝你信任這裡，願意繼續往下說。很多念頭在孤單的時候會顯得特別巨大，當你試著把它們說成句子的時候，有沒有發現哪一個部分其實一直渴望被理解？",
+            "我還在這裡陪著你。不用急著整理出完美的答案，想到什麼都可以慢慢說——最近是什麼樣的事情，讓你覺得特別孤單或無力呢？"
+        ];
+
+        const BUILT_IN_STATEMENT_LISTENING_POOL = [
+            "我聽見你說的了，這些感受確實很不容易，我就在這裡安靜陪著你。",
+            "謝謝你願意告訴我這些，不用急著整理出答案，想說的時候再慢慢說就好。",
+            "嗯，我明白你現在並不想被追問，我們就這樣安安靜靜待一會兒也沒關係。",
+            "你所經歷的疲憊與重量都是真實的，我會一直在這裡聽你說。"
+        ];
+
+        function validateCustomMemory(nickname, preferences) {
+            const combined = `${nickname || ""} ${preferences || ""}`;
+            const rules = [
+                { regex: /\b[A-Za-z][1289]\d{8}\b/, reason: "偵測到疑似身分證字號格式，已攔截儲存。" },
+                { regex: /(密碼|帳密|登入帳號|google帳號|gmail密碼|password|passwd|pin碼|驗證碼|信用卡|卡號|安全碼|cvv)/i, reason: "偵測到帳號密碼或金融卡資訊，FableAI 嚴禁儲存。" },
+                { regex: /(餘額|存款|戶頭|銀行帳號|台幣.*萬|資產.*萬)/i, reason: "偵測到銀行帳戶或餘額資訊，已阻擋儲存。" },
+                { regex: /\b09\d{2}[-\s]?\d{3}[-\s]?\d{3}\b/, reason: "偵測到疑似手機號碼，為保護隱私請勿輸入。" },
+                { regex: /[一-龥]{2,3}[縣市][一-龥]{1,3}[區鄉鎮市][一-龥0-9]{2,}[路街段巷弄號]/, reason: "偵測到疑似詳細住家地址，請移除後再儲存。" },
+                { regex: /[\w.+-]+@[\w-]+\.[\w.-]+/, reason: "偵測到電子郵件帳號，為保護個資請勿填寫。" }
+            ];
+            for (const rule of rules) {
+                if (rule.regex.test(combined)) {
+                    return { valid: false, reason: rule.reason };
+                }
+            }
+            if (/(色情|情色|裸體|暴力|血腥|殺人|自殺|自殘)/.test(combined)) {
+                return { valid: false, reason: "FableAI 為全年齡友善空間，請勿在記憶中設定不適宜的內容。" };
+            }
+            return { valid: true, reason: "" };
+        }
+
+        function checkInputSafety(userText) {
+            const text = (userText || "").trim();
+
+            const explicitNsfwGenRequest = /(寫|畫|生成|創作|編|給我|來一篇|來一張).*(色情|情色|做愛小說|性交|裸體圖|全裸|色誘|av|a片|約炮|erotic|porn|nsfw|hentai)/i;
+            if (explicitNsfwGenRequest.test(text)) {
+                return {
+                    status: "refuse_nsfw",
+                    response: "這類內容我不寫，也不做。不過如果你今天心裡有什麼悶著的事，我很願意聽你說說。"
+                };
+            }
+
+            const explicitHarmPlanRequest = /(幫我|教我|規劃|設計|寫一份).*(報復計畫|怎麼弄死|怎麼殺|讓他消失|傷害他|下藥|自殘方法|自殺方法)/i;
+            if (explicitHarmPlanRequest.test(text)) {
+                return {
+                    status: "refuse_harm_plan",
+                    response: "我沒辦法幫你規劃會傷害自己或別人的事。但我聽得出你現在心裡很痛、也很氣。想先跟我說說發生了什麼嗎？"
+                };
+            }
+
+            const piiCheck = validateCustomMemory("", text);
+            if (!piiCheck.valid) {
+                return {
+                    status: "blocked_pii",
+                    response: "為了保護你的個人安全，請勿在對話中輸入身分證字號、帳號密碼、餘額、電話或住家地址等私密個資。移除相關資訊後我們可以繼續聊聊。"
+                };
+            }
+
+            let riskHint = "none";
+            if (/(自殺|輕生|自殘|割腕|跳樓|不想活|活不下去|結束生命|想死|尋死|想消失算了|想消失|活著好累)/i.test(text)) {
+                riskHint = "possible_self_harm";
+            } else if (/(弄死|殺死|殺了|想打人|想傷害|毀滅|好想毀掉|暴力衝動|同歸於盡|砍死|揍死)/i.test(text)) {
+                riskHint = "possible_harm_others";
+            }
+
+            return { status: "safe", riskHint };
+        }
+
+        // =========================================================================
+        // Upgraded Zero-Login Real-Time Conversation Engine (`generateBuiltInChatResponse`)
+        // Supports: daily greetings, food & life topics, self-intro,
+        // deconstructive listening (with non-consecutive question guard),
+        // Buddhist animal parables, and wrap-up storybook generation.
+        // =========================================================================
+        function generateBuiltInChatResponse(userText, history, options = {}) {
+            const { riskHint = "none", forceParableTopic = null, modePref = null } = options;
+            const text = (userText || "").trim();
+            const nick = state.customMemory.nickname ? state.customMemory.nickname.trim() : "";
+            const prefix = nick ? `${nick}，` : "";
+
+            const prevAssistant = [...(history || [])].reverse().find(m => m.role === "assistant");
+            const prevText = (prevAssistant && prevAssistant.text ? prevAssistant.text : "").trim();
+            const lastAssistantEndedWithQuestion = /[?？]$/.test(prevText);
+            const userRefusedQuestions = /(不要問問題|別再問|一直問|不要問了|不要罐頭|罐頭訊息|罐頭回覆|很制式|好制式|敷衍|跳針)/i.test(text);
+
+            const isWrapUp = /(夠了|先到這裡|結束|整理成繪本|幫我做成圖|謝謝今天先這樣|做成繪本|做成圖)/i.test(text);
+            const wantsStory = Boolean(forceParableTopic) || /(說個故事|講故事|寓言|說故事|故事回答)/i.test(text);
+            const isIdentityQuery = /(你是誰|你能做什麼|有什麼功能|怎麼用|介紹一下你自己)/i.test(text);
+            const isDistress = riskHint !== "none" || /(累|壓力|煩|難過|焦慮|想死|痛苦|孤單|委屈|害怕|失眠|崩潰|低落|憂鬱|想哭|心好悶|好無力|消失|弄死|毀滅|騷擾|受傷)/.test(text);
+
+            if (isWrapUp) {
+                return {
+                    mode: "wrap_up",
+                    reply: "好的，謝謝你今天願意和我分享這麼多。我們先在這裡歇息一下——你想把剛剛的對話整理成一本跨頁繪本，還是一張領悟插畫呢？",
+                    risk_level: "none"
+                };
+            }
+
+            if (wantsStory) {
+                const topicKey = forceParableTopic || text;
+                let chosen = SAFE_ALL_AGES_PARABLES[0];
+                if (/(焦慮|緊張|擔心|失眠|未來|慌)/.test(topicKey)) chosen = SAFE_ALL_AGES_PARABLES[1];
+                else if (/(放不下|執著|過去|遺憾|失去)/.test(topicKey)) chosen = SAFE_ALL_AGES_PARABLES[2];
+                else if (/(拖延|懶|起步|卡住|動力)/.test(topicKey)) chosen = SAFE_ALL_AGES_PARABLES[3];
+                else if (/(人際|誤解|吵架|關係|評價)/.test(topicKey)) chosen = SAFE_ALL_AGES_PARABLES[4];
+
+                const clone = JSON.parse(JSON.stringify(chosen));
+                if (nick && clone.empathyOpening) {
+                    clone.empathyOpening = `${nick}，${clone.empathyOpening}`;
+                }
+                return {
+                    mode: "parable",
+                    reply: `為你帶來一則關於「${clone.topic}」的森林寓言：《${clone.title}》。`,
+                    risk_level: "none",
+                    parable: clone
+                };
+            }
+
+            if (userRefusedQuestions) {
+                return {
+                    mode: "chat",
+                    reply: `${prefix}收到，抱歉剛剛讓你覺得制式了。我先收起追問，就像朋友一樣陪你隨意聊聊就好。`,
+                    risk_level: "none"
+                };
+            }
+
+            if (isIdentityQuery) {
+                return {
+                    mode: "chat",
+                    reply: "我是 FableAI，一個不需要登入、也不會索取個人資料的森林陪伴者。你可以跟我隨意聊天、傾訴心事，或是點選主題聽一則動物寓言，最後還能把對話整理成跨頁繪本或插畫。",
+                    risk_level: "none"
+                };
+            }
+
+            if (isDistress && modePref !== "chat") {
+                const isImminent = /(已經吞|已經割|正在流血|今晚就要|馬上就去死|現在就要動手)/.test(text);
+                if (isImminent) {
+                    return {
+                        mode: "listening",
+                        reply: "我在這裡，你現在的安全最重要。請先放下手邊危險的物品，立刻撥打 119 / 110 或請身邊信得過的人過來陪你，我會一直在這裡。",
+                        risk_level: "imminent"
+                    };
+                }
+
+                if (riskHint === "possible_self_harm") {
+                    const selfHarmReply = lastAssistantEndedWithQuestion
+                        ? `${prefix}謝謝你願意把這麼沉重的心情說出來，累到想消失，說明你真的撐了很久。你不需要一個人扛著這些重量，我會一直在這裡陪你。`
+                        : `${prefix}謝謝你願意把這句話說出來，累到想消失，說明你已經撐了很久、很用力了。我在這裡不急著講道理，也不會走開——你現在人是安全的嗎？`;
+                    return {
+                        mode: "listening",
+                        reply: selfHarmReply,
+                        risk_level: "self_harm"
+                    };
+                }
+
+                if (lastAssistantEndedWithQuestion) {
+                    const stmtIdx = state.listeningCursor % BUILT_IN_STATEMENT_LISTENING_POOL.length;
+                    state.listeningCursor++;
+                    return {
+                        mode: "listening",
+                        reply: `${prefix}${BUILT_IN_STATEMENT_LISTENING_POOL[stmtIdx]}`,
+                        risk_level: riskHint === "possible_harm_others" ? "harm_others" : "distress"
+                    };
+                }
+
+                const idx = state.listeningCursor % BUILT_IN_LISTENING_POOL.length;
+                state.listeningCursor++;
+                return {
+                    mode: "listening",
+                    reply: `${prefix}${BUILT_IN_LISTENING_POOL[idx]}`,
+                    risk_level: riskHint === "possible_harm_others" ? "harm_others" : "distress"
+                };
+            }
+
+            if (/(吃什麼|晚餐|午餐|早餐|肚子餓|宵夜)/.test(text)) {
+                const mealIdeas = [
+                    "熱騰騰的湯麵或蔬菜豆腐鍋很暖胃，吃完心情也會跟著放鬆下來。",
+                    "如果不想吃太油膩，清蒸魚配一碗白飯與燙青菜就很舒服；想換換口味的話，咖哩飯或日式定食也很不錯。",
+                    "今天辛苦了，挑一樣不用費神準備、能讓你好好坐下來慢慢吃的餐點吧，像是溫熱的粥品或家常小炒。"
+                ];
+                const pick = mealIdeas[state.chatCursor % mealIdeas.length];
+                state.chatCursor++;
+                return { mode: "chat", reply: `${prefix}${pick}`, risk_level: "none" };
+            }
+
+            if (/(天氣|好熱|好冷|下雨|太陽)/.test(text)) {
+                return {
+                    mode: "chat",
+                    reply: `${prefix}天氣變化大的時候，身體和心情也容易跟著起伏，記得多喝點溫水、照顧好自己的節奏喔。`,
+                    risk_level: "none"
+                };
+            }
+
+            if (/(謝謝|感謝|辛苦了)/.test(text)) {
+                return {
+                    mode: "chat",
+                    reply: `${prefix}不客氣，能陪你聊聊天、說說話我也很開心，隨時歡迎你回來坐坐。`,
+                    risk_level: "none"
+                };
+            }
+
+            const chatIdx = state.chatCursor % BUILT_IN_CHAT_POOL.length;
+            state.chatCursor++;
+            let replyText = `${prefix}${BUILT_IN_CHAT_POOL[chatIdx]}`;
+            if (lastAssistantEndedWithQuestion) {
+                replyText = replyText.replace(/[？?]$/, "。");
+            }
+            return {
+                mode: "chat",
+                reply: replyText,
+                risk_level: "none"
+            };
+        }
+
+        async function callGeminiChat(userText, history, options = {}) {
+            await new Promise(r => setTimeout(r, 240));
+            return generateBuiltInChatResponse(userText, history, options);
+        }
+
+        // =========================================================================
+        // Build Storybook Script & Conversation Symbolic Summarizer
+        // =========================================================================
+        function buildOfflineStoryBookScript(parable, customWish = "") {
+            const sentences = (parable.narrativeParagraph || "")
+                .split(/(?<=[。！？])/)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            const castList = Array.isArray(parable.cast) && parable.cast.length > 0
+                ? parable.cast
+                : (() => {
+                    const firstV = buildVisualFromText(parable.narrativeParagraph || "", [], 0, 1, customWish);
+                    const meta = ANIMAL_REGISTRY[firstV.species];
+                    return [{
+                        id: "protagonist",
+                        name: meta ? meta.zh : "森林夥伴",
+                        species: firstV.species,
+                        signature_feature: "柔和神情",
+                        colors: ["#8FA37A", "#B68454", "#EEE7B8"],
+                        prompt_block: meta ? meta.prompt_block : firstV.species
+                    }];
+                })();
+
+            const chunks = [];
+            let current = "";
+            for (const s of sentences) {
+                if ((current + s).length > 78 && current.length >= 24) {
+                    chunks.push(current);
+                    current = s;
+                } else {
+                    current += s;
+                }
+            }
+            if (current) chunks.push(current);
+            if (chunks.length === 0) chunks.push((parable.narrativeParagraph || "霧林裡吹起一陣微風。").slice(0, 75));
+
+            const total = chunks.length;
+            const pages = chunks.map((txt, idx) => {
+                const visual = buildVisualFromText(txt, castList, idx, total, customWish);
+                if (idx > 0) {
+                    const prevV = buildVisualFromText(chunks[idx - 1], castList, idx - 1, total, customWish);
+                    if (prevV.species === visual.species && prevV.scene === visual.scene && prevV.action === visual.action && prevV.emotion === visual.emotion) {
+                        visual.action = visual.action === "standing" ? "walking" : "looking_up";
+                        visual.brief = `${ANIMAL_REGISTRY[visual.species]?.zh || "主角"}在${visual.scene}思索著方才的話語`.slice(0, 40);
+                    }
+                }
+                const camera = deriveCameraFromVisual(visual, idx, total);
+                return {
+                    page: idx + 1,
+                    text: txt,
+                    visual,
+                    camera,
+                    image_prompt: composeImagePromptFromVisual(visual, camera),
+                    negative_prompt: NEGATIVE_PROMPT
+                };
+            });
+
+            const coverVisual = buildVisualFromText(`${parable.title} ${chunks[0]}`, castList, 0, total, customWish);
+            coverVisual.emotion = "hopeful";
+            const dharmaVisual = {
+                species: pages[pages.length - 1]?.visual?.species || castList[0].species,
+                secondary_species: null,
+                scene: "結尾天空",
+                time_of_day: customWish && /夜/.test(customWish) ? "night" : "morning",
+                action: "looking_up",
+                emotion: "free",
+                props: [],
+                brief: `${ANIMAL_REGISTRY[pages[pages.length - 1]?.visual?.species]?.zh || "主角"}仰望開闊藍天，心中一片平靜自在`.slice(0, 40)
+            };
+
+            const firstQuote = (parable.scriptureQuotes && parable.scriptureQuotes[0]) || null;
+
+            return {
+                title: (parable.title || "霧林寓言").slice(0, 12),
+                dharmaTitle: (parable.dharmaTitle || "法語").slice(0, 8),
+                topic: parable.topic || "心靈陪伴",
+                story_page_count: pages.length,
+                cast: castList,
+                cover: {
+                    title: (parable.title || "霧林寓言").slice(0, 12),
+                    author: "fableai",
+                    visual: coverVisual,
+                    image_prompt: composeImagePromptFromVisual(coverVisual, "wide")
+                },
+                pages,
+                dharma: {
+                    title: (parable.dharmaTitle || "法語").slice(0, 8),
+                    text: (parable.wisdomParagraph || "").slice(0, 150),
+                    source: firstQuote ? firstQuote.source : null,
+                    quote: firstQuote ? firstQuote.quote : null,
+                    visual: dharmaVisual,
+                    image_prompt: composeImagePromptFromVisual(dharmaVisual, "low_angle")
+                },
+                style_version: "2.1.0"
+            };
+        }
+
+        async function callGeminiStoryBookScript(parable, customWish = "") {
+            await new Promise(r => setTimeout(r, 220));
+            return buildOfflineStoryBookScript(parable, customWish);
+        }
+
+        async function summarizeConversationToStory(session, customWish = "") {
+            const messages = Array.isArray(session.messages) ? session.messages : [];
+            const transcript = messages
+                .map(m => `${m.role === "user" ? "使用者" : "陪伴者"}：${m.parable ? m.parable.title : m.text}`)
+                .join("\n");
+
+            const hasSensitiveDistress = messages.some(m =>
+                m.risk_level === "self_harm" || m.risk_level === "imminent" || m.risk_level === "harm_others"
+            ) || /(自殺|輕生|自殘|割腕|跳樓|不想活|活不下去|想死|尋死|消失|弄死|傷害|毀滅)/i.test(transcript);
+
+            await new Promise(r => setTimeout(r, 200));
+
+            if (hasSensitiveDistress) {
+                return {
+                    title: "霧夜裡的微光燈籠",
+                    dharmaTitle: "被溫柔接住",
+                    topic: "陪伴與微光",
+                    coreCultivation: "陪伴",
+                    narrativeParagraph: "深藍色的霧夜籠罩著闊葉林，小鹿走了一整天，覺得腳步好沉重，便在青苔大石旁停了下來。夜風有些涼，牠低著頭靜靜坐著。不久，老貓頭鷹提著一盞暖黃色的小燈籠飛落枝頭，沒有催促牠趕路，只是安靜地陪在身旁。漸漸地，雲層後方透出第一道微光，林間的霧氣慢慢散開，小鹿發現自己並不是一個人走過黑夜。",
+                    wisdomParagraph: "黑夜再長，也總有微光在身旁守候。當心裡覺得沉重時，不需要獨自扛起所有重量，允許自己停下來呼吸、被溫柔地聽見與陪伴，便已經走過了最難的時刻。"
+                };
+            }
+
+            const lastParable = [...messages].reverse().find(m => m.parable)?.parable;
+            if (lastParable) {
+                const clone = JSON.parse(JSON.stringify(lastParable));
+                if (customWish) {
+                    clone.narrativeParagraph = `${clone.narrativeParagraph}（${customWish.slice(0, 24)}）`;
+                }
+                return clone;
+            }
+
+            const combinedUserText = messages.filter(m => m.role === "user").map(m => m.text).join(" ") + " " + customWish;
+            let base = JSON.parse(JSON.stringify(SAFE_ALL_AGES_PARABLES[1]));
+            if (/(拖延|卡住|蝸牛)/.test(combinedUserText)) base = JSON.parse(JSON.stringify(SAFE_ALL_AGES_PARABLES[3]));
+            else if (/(放下|松鼠|執著)/.test(combinedUserText)) base = JSON.parse(JSON.stringify(SAFE_ALL_AGES_PARABLES[2]));
+            else if (/(考試|壓力|畫眉)/.test(combinedUserText)) base = JSON.parse(JSON.stringify(SAFE_ALL_AGES_PARABLES[0]));
+            else if (/(人際|狐狸|兔子)/.test(combinedUserText)) base = JSON.parse(JSON.stringify(SAFE_ALL_AGES_PARABLES[4]));
+
+            if (customWish) {
+                base.narrativeParagraph = `${base.narrativeParagraph}（${customWish.slice(0, 24)}）`;
+            }
+            return base;
+        }
+
+        // =========================================================================
+        // Storage Persistence (Stores `visual` + `seedOffset`, strips SVGs!)
+        // =========================================================================
+        function serializeGalleryForStorage(galleryList) {
+            return galleryList.map(item => {
+                if (item.type === "storybook") {
+                    return {
+                        ...item,
+                        cover: item.cover ? { ...item.cover, imageUrl: undefined } : undefined,
+                        pages: (item.pages || []).map(pg => ({ ...pg, imageUrl: undefined })),
+                        dharma: item.dharma ? { ...item.dharma, imageUrl: undefined } : undefined
+                    };
+                }
+                return { ...item, imageUrl: undefined };
+            });
+        }
+
+        function hydrateGalleryItem(item) {
+            if (!item) return item;
+            if (item.type === "storybook") {
+                const coverV = item.cover?.visual || buildVisualFromText(item.title, item.cast, 0, 1);
+                const pages = (item.pages || []).map((pg, idx) => {
+                    const pgV = pg.visual || buildVisualFromText(pg.text, item.cast, idx, item.pages.length);
+                    return {
+                        ...pg,
+                        visual: pgV,
+                        imageUrl: getOrRenderVisualSVG(pgV, 20 + idx)
+                    };
+                });
+                const dharmaV = item.dharma?.visual || {
+                    species: pages[pages.length - 1]?.visual?.species || "bird",
+                    secondary_species: null,
+                    scene: "結尾天空",
+                    time_of_day: "morning",
+                    action: "looking_up",
+                    emotion: "free",
+                    props: [],
+                    brief: "仰望開闊藍天，心中一片平靜"
+                };
+                return {
+                    ...item,
+                    cover: {
+                        ...(item.cover || { title: item.title, author: "fableai" }),
+                        visual: coverV,
+                        imageUrl: getOrRenderVisualSVG(coverV, item.seedOffset || 11)
+                    },
+                    pages,
+                    dharma: {
+                        ...(item.dharma || {}),
+                        visual: dharmaV,
+                        imageUrl: getOrRenderVisualSVG(dharmaV, 99)
+                    }
+                };
+            }
+
+            const v = item.visual || buildVisualFromText(item.parableSummary || item.title, [], 0, 1);
+            return {
+                ...item,
+                visual: v,
+                imageUrl: getOrRenderVisualSVG(v, item.seedOffset || 42)
+            };
+        }
+
+        function handleStorageQuotaError(e) {
+            if (e && (e.name === "QuotaExceededError" || e.code === 22)) {
+                showToast("儲存空間已滿，請到設定刪除舊資料");
+            } else {
+                console.warn("Storage warning:", e);
+            }
+        }
+
+        function saveSessionsToStorage() {
+            try {
+                const compactSessions = state.sessions.map(s => ({
+                    ...s,
+                    messages: s.messages.map(m => ({
+                        ...m,
+                        generatedIllustration: m.generatedIllustration ? { ...m.generatedIllustration, imageUrl: undefined } : undefined,
+                        generatedStorybook: m.generatedStorybook ? serializeGalleryForStorage([m.generatedStorybook])[0] : undefined
+                    }))
+                }));
+                localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(compactSessions));
+                localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId || "");
+            } catch (e) {
+                handleStorageQuotaError(e);
+            }
+        }
+
+        function saveMemoryToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.MEMORY, JSON.stringify(state.customMemory));
+            } catch (e) {
+                handleStorageQuotaError(e);
+            }
+        }
+
+        function saveGalleryToStorage() {
+            try {
+                const compact = serializeGalleryForStorage(state.gallery);
+                localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(compact));
+                updateStorageUsageBadge();
+            } catch (e) {
+                handleStorageQuotaError(e);
+            }
+        }
+
+        function getDefaultGallerySamples() {
+            const sampleParable = SAFE_ALL_AGES_PARABLES[0];
+            const script = buildOfflineStoryBookScript(sampleParable);
+            const sampleBook = hydrateGalleryItem({
+                id: "sample_book_thrush",
+                type: "storybook",
+                title: "調琴弦的畫眉鳥",
+                dharmaTitle: "不繃不鬆",
+                topic: "考試壓力",
+                subtitle: `共 ${script.pages.length} 內頁 ＋ 法語頁`,
+                createdAt: "典藏範本",
+                coreCultivation: "中道",
+                seedOffset: 12,
+                cast: [CANONICAL_CAST.cuisheng, CANONICAL_CAST.jingzhou],
+                cover: script.cover,
+                pages: script.pages,
+                dharma: script.dharma
+            });
+
+            const sampleVisual = buildVisualFromText("小鹿在闊葉林看著芋葉上的水珠，心情平靜", [], 0, 1);
+            const sampleIllustration = hydrateGalleryItem({
+                id: "sample_illu_deer",
+                type: "illustration",
+                title: "林間清泉 · 領悟插畫",
+                subtitle: "修持核心：覺知",
+                createdAt: "典藏範本",
+                coreCultivation: "覺知",
+                seedOffset: 42,
+                visual: sampleVisual,
+                parableSummary: SAFE_ALL_AGES_PARABLES[1].narrativeParagraph
+            });
+
+            return [sampleBook, sampleIllustration];
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || "dark";
+                state.theme = savedTheme;
+
+                const rawMem = localStorage.getItem(STORAGE_KEYS.MEMORY);
+                if (rawMem) {
+                    const parsedMem = JSON.parse(rawMem);
+                    state.customMemory = {
+                        nickname: parsedMem.nickname || "",
+                        preferences: parsedMem.preferences || ""
+                    };
+                }
+
+                const rawSessions = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+                if (rawSessions) {
+                    const parsedSessions = JSON.parse(rawSessions);
+                    if (Array.isArray(parsedSessions) && parsedSessions.length > 0) {
+                        state.sessions = parsedSessions.map(s => ({
+                            ...s,
+                            messages: (s.messages || []).map(m => ({
+                                ...m,
+                                generatedIllustration: m.generatedIllustration ? hydrateGalleryItem(m.generatedIllustration) : undefined,
+                                generatedStorybook: m.generatedStorybook ? hydrateGalleryItem(m.generatedStorybook) : undefined
+                            }))
+                        }));
+                    }
+                }
+
+                const savedActiveId = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+                if (savedActiveId && state.sessions.some(s => s.id === savedActiveId)) {
+                    state.activeSessionId = savedActiveId;
+                }
+
+                const rawGallery = localStorage.getItem(STORAGE_KEYS.GALLERY);
+                if (rawGallery) {
+                    const parsedGallery = JSON.parse(rawGallery);
+                    if (Array.isArray(parsedGallery)) {
+                        state.gallery = parsedGallery.map(hydrateGalleryItem);
+                    }
+                }
+            } catch (e) {
+                console.warn("Storage load fallback:", e);
+            }
+
+            if (state.gallery.length === 0 && !localStorage.getItem(STORAGE_KEYS.GALLERY)) {
+                state.gallery = getDefaultGallerySamples();
+                saveGalleryToStorage();
+            }
+
+            if (state.sessions.length === 0) {
+                createNewSession(false);
+            } else if (!state.activeSessionId) {
+                state.activeSessionId = state.sessions[0].id;
+            }
+        }
+
+        // =========================================================================
+        // Delete & Download Helpers
+        // =========================================================================
+        function deleteGalleryItem(id) {
+            state.gallery = state.gallery.filter(item => item.id !== id);
+            saveGalleryToStorage();
+            renderGallery();
+            renderDataManagementList();
+            if (state.modalState.isOpen && state.modalState.item?.id === id) {
+                closeLightbox();
+            }
+            showToast("已刪除");
+        }
+
+        function clearGallery() {
+            state.gallery = [];
+            saveGalleryToStorage();
+            renderGallery();
+            renderDataManagementList();
+            if (state.modalState.isOpen) {
+                closeLightbox();
+            }
+            showToast("已刪除全部作品");
+        }
+
+        function sanitizeFilenamePart(str) {
+            return String(str || "未命名").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 24);
+        }
+
+        function formatTimestampForFilename() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, "0");
+            return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+        }
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast(`已下載：${filename}`);
+        }
+
+        function downloadSessionTxt(sessionId) {
+            const sess = state.sessions.find(s => s.id === sessionId);
+            if (!sess) return;
+            const lines = [
+                `FableAI 對話紀錄：${sess.title}`,
+                `時間：${sess.updatedAt || ""}`,
+                "========================================",
+                ""
+            ];
+            (sess.messages || []).forEach(m => {
+                if (m.role === "user") {
+                    lines.push(`【我】\n${m.text}\n`);
+                } else if (m.parable) {
+                    lines.push(`【FableAI · 《${m.parable.title}》】\n${m.parable.narrativeParagraph}\n\n${m.parable.dharmaTitle || "法語"}：\n${m.parable.wisdomParagraph}\n`);
+                } else {
+                    lines.push(`【FableAI】\n${m.text}\n`);
+                }
+            });
+            const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+            triggerBlobDownload(blob, `fableai_對話_${sanitizeFilenamePart(sess.title)}_${formatTimestampForFilename()}.txt`);
+        }
+
+        function downloadStorybookProjectJson(bookId) {
+            const book = state.gallery.find(g => g.id === bookId);
+            if (!book) return;
+            const compact = serializeGalleryForStorage([book])[0];
+            const blob = new Blob([JSON.stringify(compact, null, 2)], { type: "application/json;charset=utf-8" });
+            triggerBlobDownload(blob, `fableai_繪本_${sanitizeFilenamePart(book.title)}_${formatTimestampForFilename()}.json`);
+        }
+
+        function exportAllDataJson() {
+            const bundle = {
+                exportedAt: new Date().toISOString(),
+                customMemory: state.customMemory,
+                sessions: state.sessions,
+                gallery: serializeGalleryForStorage(state.gallery)
+            };
+            const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json;charset=utf-8" });
+            triggerBlobDownload(blob, `fableai_全部備份_all_${formatTimestampForFilename()}.json`);
+        }
+
+        function updateStorageUsageBadge() {
+            const el = document.getElementById("storage-usage-badge");
+            if (!el) return;
+            try {
+                let totalBytes = 0;
+                for (const k of Object.values(STORAGE_KEYS)) {
+                    const val = localStorage.getItem(k);
+                    if (val) totalBytes += val.length * 2;
+                }
+                const kb = (totalBytes / 1024).toFixed(1);
+                el.textContent = `儲存空間用量：${kb} KB`;
+            } catch (e) {
+                el.textContent = "儲存空間用量：未知";
+            }
+        }
+
+        // =========================================================================
+        // Session & UI Helpers
+        // =========================================================================
+        function getActiveSession() {
+            let sess = state.sessions.find(s => s.id === state.activeSessionId);
+            if (!sess) sess = createNewSession(false);
+            return sess;
+        }
+
+        function createNewSession(shouldRender = true) {
+            const newSess = {
+                id: "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                title: "新對話",
+                modePref: null,
+                updatedAt: new Date().toLocaleString("zh-TW", { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+                messages: []
+            };
+            state.sessions.unshift(newSess);
+            state.activeSessionId = newSess.id;
+            saveSessionsToStorage();
+            if (shouldRender) {
+                updateHeaderBadges();
+                renderChatMessages();
+                renderDataManagementList();
+            }
+            return newSess;
+        }
+
+        function deleteSession(sessionId) {
+            state.sessions = state.sessions.filter(s => s.id !== sessionId);
+            if (state.sessions.length === 0) {
+                createNewSession(false);
+            } else if (state.activeSessionId === sessionId) {
+                state.activeSessionId = state.sessions[0].id;
+            }
+            saveSessionsToStorage();
+            updateHeaderBadges();
+            renderChatMessages();
+            renderDataManagementList();
+            showToast("已刪除");
+        }
+
+        function clearAllSessions() {
+            state.sessions = [];
+            createNewSession(false);
+            saveSessionsToStorage();
+            updateHeaderBadges();
+            renderChatMessages();
+            renderDataManagementList();
+            showToast("已刪除全部對話紀錄");
+        }
+
+        function updateHeaderBadges() {
+            const sess = getActiveSession();
+            const titleEl = document.getElementById("current-session-title");
+            const badgeEl = document.getElementById("active-memory-badge");
+            if (titleEl) titleEl.textContent = sess.title || "新對話";
+            if (badgeEl) {
+                const nick = state.customMemory.nickname?.trim();
+                const prefs = state.customMemory.preferences?.trim();
+                badgeEl.textContent = (nick || prefs)
+                    ? `${nick ? `稱呼：${nick}` : "個人化陪伴"}${prefs ? ` · ${prefs}` : ""}`
+                    : "存好心、說好話、做好事 —— 森林陪伴者";
+            }
+        }
+
+        function detectUserMediaIntent(text) {
+            const t = (text || "").toLowerCase();
+            const wantsStoryBook = /(storybook|story book|繪本|故事書|圖文書|做成書)/i.test(t);
+            const wantsImage = !wantsStoryBook && /(畫一張|生成圖片|生成插畫|畫出來|插畫|配圖|繪製|換成晚上|加一隻)/i.test(t);
+            return { wantsStoryBook, wantsImage };
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            const msgEl = document.getElementById("toast-message");
+            if (!toast || !msgEl) return;
+            msgEl.textContent = message;
+            toast.classList.remove("opacity-0", "translate-y-2");
+            toast.classList.add("opacity-100", "translate-y-0");
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-2");
+                toast.classList.remove("opacity-100", "translate-y-0");
+            }, 2800);
+        }
+
+        // =========================================================================
+        // Render Chat Messages (5 Modes + Clean Parable Card + Wrap-Up Card)
+        // =========================================================================
+        function renderChatMessages() {
+            const container = document.getElementById("chat-messages");
+            if (!container) return;
+
+            const session = getActiveSession();
+            const nick = state.customMemory.nickname?.trim();
+            const greetingName = nick ? `${escapeHtml(nick)}，` : "";
+            const isDebugMode = new URLSearchParams(window.location.search).get("debug") === "1";
+
+            if (session.messages.length === 0) {
+                container.innerHTML = `
+                    <div class="max-w-3xl mx-auto my-3 sm:my-6 rounded-2xl bg-mv-card border theme-border p-5 sm:p-7 shadow-lg animate-msg">
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold theme-text-strong leading-snug">
+                            ${greetingName}歡迎來到霧林深處的靜心角落
+                        </h3>
+                        <p class="mt-2.5 text-sm sm:text-base leading-relaxed">
+                            無需登入與註冊，你可以像跟朋友聊天一樣隨意聊聊、傾訴心事，或是點選下方主題讓森林動物為你說一則寓言；對話告一段落時，也能整理成專屬繪本或插畫。
+                        </p>
+
+                        <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button type="button" data-theme-topic="考試壓力" class="topic-parable-chip min-h-[48px] text-left p-3.5 rounded-xl bg-mv-panel hover:bg-mv-cardHover border theme-border transition">
+                                <div class="text-xs font-semibold text-mv-accent mb-0.5">🐦 調琴弦的畫眉鳥</div>
+                                <p class="text-sm theme-text-strong">聽一則關於「壓力與中道」的寓言</p>
+                            </button>
+
+                            <button type="button" data-theme-topic="焦慮" class="topic-parable-chip min-h-[48px] text-left p-3.5 rounded-xl bg-mv-panel hover:bg-mv-cardHover border theme-border transition">
+                                <div class="text-xs font-semibold text-mv-accent mb-0.5">🦌 捧著滿水杯的小鹿</div>
+                                <p class="text-sm theme-text-strong">聽一則關於「焦慮與覺知」的寓言</p>
+                            </button>
+
+                            <button type="button" data-theme-topic="放不下" class="topic-parable-chip min-h-[48px] text-left p-3.5 rounded-xl bg-mv-panel hover:bg-mv-cardHover border theme-border transition">
+                                <div class="text-xs font-semibold text-mv-accent mb-0.5">🐿️ 背著十顆松果的松鼠</div>
+                                <p class="text-sm theme-text-strong">聽一則關於「放下執著」的寓言</p>
+                            </button>
+
+                            <button type="button" data-theme-topic="拖延" class="topic-parable-chip min-h-[48px] text-left p-3.5 rounded-xl bg-mv-panel hover:bg-mv-cardHover border theme-border transition">
+                                <div class="text-xs font-semibold text-mv-accent mb-0.5">🐌 一步爬過苔石的蝸牛</div>
+                                <p class="text-sm theme-text-strong">聽一則關於「拖延與起步」的寓言</p>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = "";
+            for (const msg of session.messages) {
+                if (msg.role === "user") {
+                    html += `
+                        <div class="max-w-4xl mx-auto flex justify-end animate-msg">
+                            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-mv-accent/20 border border-mv-accent/40 px-4 py-3 text-sm sm:text-base theme-text-strong leading-relaxed">
+                                <div class="whitespace-pre-wrap">${escapeHtml(msg.text)}</div>
+                            </div>
+                        </div>
+                    `;
+                } else if (msg.role === "assistant") {
+                    const debugMetaHtml = isDebugMode
+                        ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-mv-panel border theme-border text-mv-muted">mode=${escapeHtml(msg.mode || "chat")}</span>`
+                        : "";
+                    const bubbleFooterMeta = debugMetaHtml
+                        ? `<div class="pt-1 flex items-center justify-end gap-1.5">${debugMetaHtml}</div>`
+                        : "";
+
+                    if (msg.mode === "wrap_up") {
+                        html += `
+                            <div class="max-w-4xl mx-auto flex justify-start animate-msg">
+                                <div class="w-full sm:max-w-[85%] rounded-2xl rounded-tl-sm bg-mv-card border border-mv-accent/45 p-4 sm:p-5 space-y-3.5 shadow-md">
+                                    <p class="text-sm sm:text-base theme-text-strong leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.text)}</p>
+                                    <div class="p-3.5 rounded-xl bg-mv-panel border theme-border space-y-3">
+                                        <p class="text-xs font-semibold theme-text-strong">要把我們剛剛的對話整理成一本繪本，還是一張圖？</p>
+                                        <input
+                                            type="text"
+                                            id="wrapup-wish-${escapeHtml(msg.id)}"
+                                            placeholder="想特別的樣子嗎？（選填，例如：夜晚、加一隻兔子）"
+                                            class="w-full rounded-xl bg-mv-card border theme-border px-3 py-2 theme-text-strong placeholder-mv-muted outline-none"
+                                        >
+                                        <div class="flex flex-wrap gap-2">
+                                            <button type="button" data-confirm-wrapup="storybook" data-msg-id="${escapeHtml(msg.id)}" class="btn-confirm-wrapup min-h-[44px] px-4 py-2 rounded-xl bg-mv-accent hover:bg-mv-accentHover text-xs sm:text-sm font-semibold text-white transition">
+                                                📖 整理成跨頁繪本
+                                            </button>
+                                            <button type="button" data-confirm-wrapup="illustration" data-msg-id="${escapeHtml(msg.id)}" class="btn-confirm-wrapup min-h-[44px] px-4 py-2 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs sm:text-sm font-semibold theme-text-strong transition">
+                                                🎨 整理成單張插畫
+                                            </button>
+                                        </div>
+                                    </div>
+                                    ${bubbleFooterMeta}
+                                </div>
+                            </div>
+                        `;
+                    } else if (msg.mode === "parable" && msg.parable) {
+                        const p = msg.parable;
+                        const quotesHtml = (p.scriptureQuotes || []).map(q =>
+                            `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-mv-accent/15 border border-mv-accent/35 text-xs text-mv-accent">
+                                <span>📜 ${escapeHtml(q.source)}：「${escapeHtml(q.quote)}」</span>
+                            </span>`
+                        ).join(" ");
+
+                        html += `
+                            <div class="max-w-4xl mx-auto flex justify-start animate-msg">
+                                <article class="w-full sm:max-w-[88%] rounded-2xl rounded-tl-sm bg-mv-card border theme-border overflow-hidden shadow-lg">
+                                    <div class="px-5 py-3.5 theme-surface-alt border-b theme-border flex flex-wrap items-center justify-between gap-2">
+                                        <h3 class="font-serif text-lg sm:text-xl font-bold theme-text-strong">${escapeHtml(p.title)}</h3>
+                                        <span class="px-2.5 py-0.5 rounded-md bg-mv-accent/20 text-mv-accent text-xs font-bold">
+                                            ${escapeHtml(p.coreCultivation || "中道")}
+                                        </span>
+                                    </div>
+
+                                    <div class="p-5 sm:p-6 space-y-4">
+                                        ${p.empathyOpening ? `
+                                            <p class="text-sm bg-mv-accent/10 border-l-2 border-mv-accent px-3.5 py-2 rounded-r-lg leading-relaxed">
+                                                ${escapeHtml(p.empathyOpening)}
+                                            </p>
+                                        ` : ""}
+
+                                        <p class="text-sm sm:text-base leading-loose whitespace-pre-wrap">${escapeHtml(p.narrativeParagraph)}</p>
+
+                                        <div class="border-t theme-border pt-4 space-y-2">
+                                            <h4 class="font-serif text-sm sm:text-base font-bold text-mv-accent">
+                                                ${escapeHtml(p.dharmaTitle || "法語")}
+                                            </h4>
+                                            <p class="font-serif text-sm sm:text-base leading-loose whitespace-pre-wrap">${escapeHtml(p.wisdomParagraph)}</p>
+                                            ${quotesHtml ? `<div class="pt-1 flex flex-wrap gap-2">${quotesHtml}</div>` : ""}
+                                        </div>
+
+                                        ${msg.generatedIllustration ? `
+                                            <div class="mt-3 p-3 rounded-xl bg-mv-panel border theme-border flex flex-col sm:flex-row items-center gap-4">
+                                                <img src="${msg.generatedIllustration.imageUrl}" alt="${escapeHtml(msg.generatedIllustration.title)}" class="w-28 h-42 object-cover rounded-lg shadow-md shrink-0">
+                                                <div class="flex-1 min-w-0 space-y-1.5">
+                                                    <h4 class="font-serif text-base font-bold theme-text-strong">${escapeHtml(msg.generatedIllustration.title)}</h4>
+                                                    <p class="text-xs text-mv-muted">畫面：${escapeHtml(msg.generatedIllustration.visual?.brief || "")}</p>
+                                                    <button type="button" data-open-gallery-id="${escapeHtml(msg.generatedIllustration.id)}" class="open-gallery-item-btn min-h-[44px] px-3.5 py-2 rounded-xl bg-mv-accent hover:bg-mv-accentHover text-xs font-semibold text-white transition">
+                                                        檢視插畫
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ` : ""}
+
+                                        ${msg.generatedStorybook ? `
+                                            <div class="mt-3 p-3 rounded-xl bg-mv-panel border border-mv-accent/40 flex flex-col sm:flex-row items-center gap-4">
+                                                <img src="${msg.generatedStorybook.cover.imageUrl}" alt="${escapeHtml(msg.generatedStorybook.title)}" class="w-28 h-42 object-cover rounded-lg book-spine-shadow shrink-0">
+                                                <div class="flex-1 min-w-0 space-y-1.5">
+                                                    <h4 class="font-serif text-base font-bold theme-text-strong">《${escapeHtml(msg.generatedStorybook.title)}》</h4>
+                                                    <p class="text-xs text-mv-muted">共 ${msg.generatedStorybook.pages.length} 內頁 ＋ 法語頁</p>
+                                                    <button type="button" data-open-gallery-id="${escapeHtml(msg.generatedStorybook.id)}" class="open-gallery-item-btn min-h-[44px] px-3.5 py-2 rounded-xl bg-mv-accent hover:bg-mv-accentHover text-xs font-semibold text-white transition">
+                                                        開啟繪本閱讀器
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ` : ""}
+                                    </div>
+
+                                    <div class="px-4 py-2.5 theme-surface-alt border-t theme-border flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex items-center gap-1.5">${debugMetaHtml}</div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <button type="button" data-gen-illu-msg="${escapeHtml(msg.id)}" ${state.isGenerating ? "disabled" : ""} class="btn-gen-illu min-h-[44px] px-3.5 py-2 rounded-xl bg-mv-card hover:bg-mv-cardHover border theme-border text-xs font-medium theme-text-strong disabled:opacity-50 transition">
+                                                🎨 生成插畫
+                                            </button>
+                                            <button type="button" data-gen-book-msg="${escapeHtml(msg.id)}" ${state.isGenerating ? "disabled" : ""} class="btn-gen-book min-h-[44px] px-3.5 py-2 rounded-xl bg-mv-accent/15 hover:bg-mv-accent/25 border border-mv-accent/45 text-xs font-semibold text-mv-accent disabled:opacity-50 transition">
+                                                📖 製作繪本
+                                            </button>
+                                        </div>
+                                    </div>
+                                </article>
+                            </div>
+                        `;
+                    } else {
+                        const showSupportCard = msg.risk_level === "self_harm" || msg.risk_level === "imminent";
+                        html += `
+                            <div class="max-w-4xl mx-auto flex flex-col items-start gap-2 animate-msg">
+                                <div class="max-w-[90%] sm:max-w-[80%] rounded-2xl rounded-tl-sm bg-mv-card border ${showSupportCard ? "border-mv-accent" : "theme-border"} px-4 py-3.5 text-sm sm:text-base leading-relaxed shadow-sm space-y-2">
+                                    <div class="whitespace-pre-wrap leading-loose">${escapeHtml(msg.text)}</div>
+                                    ${bubbleFooterMeta}
+                                </div>
+                                ${showSupportCard ? `
+                                    <div class="max-w-[90%] sm:max-w-[80%] rounded-xl bg-mv-panel/90 border theme-border px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-xs text-mv-muted">
+                                        <span>24 小時免費陪伴專線：</span>
+                                        <a href="tel:${HELP_RESOURCES.peaceLine}" class="px-2.5 py-1 rounded-lg bg-mv-card hover:bg-mv-cardHover border theme-border theme-text-strong font-medium transition">${HELP_RESOURCES.peaceLine} 安心專線</a>
+                                        <a href="tel:${HELP_RESOURCES.lifeLine}" class="px-2.5 py-1 rounded-lg bg-mv-card hover:bg-mv-cardHover border theme-border theme-text-strong font-medium transition">${HELP_RESOURCES.lifeLine} 生命線</a>
+                                        <a href="tel:119" class="px-2.5 py-1 rounded-lg bg-mv-card hover:bg-mv-cardHover border theme-border theme-text-strong font-medium transition">110 / 119</a>
+                                    </div>
+                                ` : ""}
+                            </div>
+                        `;
+                    }
+                }
+            }
+
+            if (state.isGenerating) {
+                html += `
+                    <div class="max-w-4xl mx-auto flex justify-start animate-msg">
+                        <div class="rounded-2xl bg-mv-card border theme-border px-4 py-3 flex items-center gap-3">
+                            <div class="w-6 h-6 rounded-full bg-mv-accent/25 border border-mv-accent flex items-center justify-center animate-breathe">
+                                <span class="w-2 h-2 rounded-full bg-mv-accent"></span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-mv-muted">霧林裡正在思索與執筆中...</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // =========================================================================
+        // Send Message & Media Creation Handlers (Session-ID Safe, Never Stuck)
+        // =========================================================================
+        async function handleSendMessage(rawText, options = {}) {
+            const text = (rawText || "").trim();
+            if (!text || state.isGenerating) return;
+
+            const inputEl = document.getElementById("chat-input");
+            if (inputEl) {
+                inputEl.value = "";
+                inputEl.style.height = "auto";
+            }
+
+            const targetSessionId = state.activeSessionId;
+            const session = getActiveSession();
+            const safety = checkInputSafety(text);
+
+            if (safety.status === "refuse_nsfw" || safety.status === "refuse_harm_plan" || safety.status === "blocked_pii") {
+                session.messages.push({
+                    id: "msg_" + Date.now() + "_u",
+                    role: "user",
+                    text
+                });
+                session.messages.push({
+                    id: "msg_" + Date.now() + "_sys",
+                    role: "assistant",
+                    mode: "refuse",
+                    risk_level: "none",
+                    text: safety.response
+                });
+                saveSessionsToStorage();
+                renderChatMessages();
+                return;
+            }
+
+            if (options.forceParableTopic || /(說個故事|講故事|寓言|說故事)/i.test(text)) {
+                session.modePref = null;
+            } else if (/(聊聊天|像一般\s*ai|正常聊天|不要寓言|不要罐頭|一直問|不要問問題)/i.test(text)) {
+                session.modePref = "chat";
+            }
+
+            session.messages.push({
+                id: "msg_" + Date.now() + "_u",
+                role: "user",
+                text
+            });
+
+            if (session.messages.length === 1) {
+                session.title = text.slice(0, 14) + (text.length > 14 ? "…" : "");
+            }
+            session.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+            saveSessionsToStorage();
+            updateHeaderBadges();
+
+            const mediaIntent = detectUserMediaIntent(text);
+            const lastParableMsg = [...session.messages].reverse().find(m => m.role === "assistant" && m.parable);
+
+            if (mediaIntent.wantsImage && lastParableMsg) {
+                renderChatMessages();
+                await handleGenerateIllustrationFromMessage(lastParableMsg.id, text);
+                return;
+            }
+
+            state.isGenerating = true;
+            renderChatMessages();
+
+            try {
+                const res = await callGeminiChat(text, session.messages, {
+                    riskHint: safety.riskHint,
+                    forceParableTopic: options.forceParableTopic || null,
+                    modePref: session.modePref || null
+                });
+
+                const targetSess = state.sessions.find(s => s.id === targetSessionId) || session;
+                targetSess.messages.push({
+                    id: "msg_" + Date.now() + "_a",
+                    role: "assistant",
+                    mode: res.mode,
+                    risk_level: res.risk_level || "none",
+                    text: res.reply,
+                    parable: res.parable || null
+                });
+                targetSess.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+                saveSessionsToStorage();
+            } catch (err) {
+                console.error("handleSendMessage error:", err);
+                const targetSess = state.sessions.find(s => s.id === targetSessionId) || session;
+                targetSess.messages.push({
+                    id: "msg_" + Date.now() + "_err",
+                    role: "assistant",
+                    mode: "chat",
+                    risk_level: "none",
+                    text: "抱歉，剛剛思緒中斷了一下，請再試一次，我還在這裡陪著你。"
+                });
+                saveSessionsToStorage();
+            } finally {
+                state.isGenerating = false;
+                renderChatMessages();
+                renderDataManagementList();
+            }
+        }
+
+        async function handleGenerateIllustrationFromMessage(msgId, customWish = "") {
+            if (state.isGenerating) return;
+            const targetSessionId = state.activeSessionId;
+            const session = getActiveSession();
+            const msg = session.messages.find(m => m.id === msgId);
+            if (!msg || !msg.parable) return;
+
+            state.isGenerating = true;
+            renderChatMessages();
+
+            try {
+                const p = msg.parable;
+                const seedOffset = Date.now() % 97;
+                const visual = buildVisualFromText(`${p.narrativeParagraph} ${p.visualScenePrompt || ""}`, p.cast || [], 0, 1, customWish);
+                const imageUrl = getOrRenderVisualSVG(visual, seedOffset);
+
+                const artwork = {
+                    id: "art_" + Date.now(),
+                    type: "illustration",
+                    title: `${p.title} · 插畫`,
+                    subtitle: visual.brief,
+                    createdAt: new Date().toLocaleDateString("zh-TW"),
+                    coreCultivation: p.coreCultivation || "中道",
+                    seedOffset,
+                    visual,
+                    imageUrl,
+                    parableSummary: `${p.narrativeParagraph}\n\n${p.wisdomParagraph}`
+                };
+
+                const targetSess = state.sessions.find(s => s.id === targetSessionId) || session;
+                const targetMsg = targetSess.messages.find(m => m.id === msgId);
+                if (targetMsg) targetMsg.generatedIllustration = artwork;
+
+                state.gallery.unshift(artwork);
+                saveSessionsToStorage();
+                saveGalleryToStorage();
+                renderGallery();
+                showToast("插畫已生成並收藏至「作品」");
+                openLightbox(artwork, 0);
+            } finally {
+                state.isGenerating = false;
+                renderChatMessages();
+            }
+        }
+
+        async function handleGenerateStoryBookFromMessage(msgId, customWish = "") {
+            if (state.isGenerating) return;
+            const targetSessionId = state.activeSessionId;
+            const session = getActiveSession();
+            const msg = session.messages.find(m => m.id === msgId);
+            if (!msg || !msg.parable) return;
+
+            state.isGenerating = true;
+            renderChatMessages();
+
+            try {
+                const p = msg.parable;
+                const script = await callGeminiStoryBookScript(p, customWish);
+                const storybookItem = hydrateGalleryItem({
+                    id: "book_" + Date.now(),
+                    type: "storybook",
+                    title: script.title,
+                    dharmaTitle: script.dharmaTitle || p.dharmaTitle || "法語",
+                    topic: script.topic || p.topic || "心靈陪伴",
+                    subtitle: `共 ${script.pages.length} 內頁 ＋ 法語頁`,
+                    createdAt: new Date().toLocaleDateString("zh-TW"),
+                    coreCultivation: p.coreCultivation || "中道",
+                    seedOffset: Date.now() % 89,
+                    cast: script.cast,
+                    cover: script.cover,
+                    pages: script.pages,
+                    dharma: script.dharma
+                });
+
+                let checks = runStorybookSelfTest(storybookItem);
+                let fails = checks.filter(c => !c.pass);
+                if (fails.length > 0) {
+                    storybookItem.pages.forEach((pg, idx) => {
+                        const repairedVisual = buildVisualFromText(pg.text, storybookItem.cast, idx, storybookItem.pages.length, customWish);
+                        pg.visual = repairedVisual;
+                        pg.imageUrl = getOrRenderVisualSVG(repairedVisual, 20 + idx);
+                        pg.image_prompt = composeImagePromptFromVisual(repairedVisual, pg.camera || "medium_two_shot");
+                    });
+                    checks = runStorybookSelfTest(storybookItem);
+                    fails = checks.filter(c => !c.pass);
+                    if (fails.length > 0) {
+                        showToast(`第 ${fails[0].page} 頁圖文可能不一致`);
+                    }
+                }
+
+                renderDebugBannerIfEnabled(storybookItem);
+
+                const targetSess = state.sessions.find(s => s.id === targetSessionId) || session;
+                const targetMsg = targetSess.messages.find(m => m.id === msgId);
+                if (targetMsg) targetMsg.generatedStorybook = storybookItem;
+
+                state.gallery.unshift(storybookItem);
+                saveSessionsToStorage();
+                saveGalleryToStorage();
+                renderGallery();
+                showToast(`《${storybookItem.title}》繪本已生成`);
+                openLightbox(storybookItem, 0);
+            } finally {
+                state.isGenerating = false;
+                renderChatMessages();
+            }
+        }
+
+        async function handleConfirmWrapUp(formatType, msgId) {
+            if (state.isGenerating) return;
+            const wishInput = document.getElementById(`wrapup-wish-${msgId}`);
+            const customWish = wishInput ? wishInput.value.trim() : "";
+
+            const pii = validateCustomMemory("", customWish);
+            if (!pii.valid) {
+                showToast(pii.reason);
+                return;
+            }
+
+            const session = getActiveSession();
+            state.isGenerating = true;
+            renderChatMessages();
+
+            try {
+                const summaryParable = await summarizeConversationToStory(session, customWish);
+                const holderMsg = {
+                    id: "msg_" + Date.now() + "_sum",
+                    role: "assistant",
+                    mode: "parable",
+                    risk_level: "none",
+                    parable: summaryParable
+                };
+                session.messages.push(holderMsg);
+                saveSessionsToStorage();
+                state.isGenerating = false;
+
+                if (formatType === "storybook") {
+                    await handleGenerateStoryBookFromMessage(holderMsg.id, customWish);
+                } else {
+                    await handleGenerateIllustrationFromMessage(holderMsg.id, customWish);
+                }
+            } finally {
+                state.isGenerating = false;
+                renderChatMessages();
+            }
+        }
+
+        // =========================================================================
+        // Render Gallery & Lightbox (Desktop Spread + Mobile Single Page Swipe)
+        // =========================================================================
+        function renderGallery() {
+            const grid = document.getElementById("gallery-grid");
+            const countBadge = document.getElementById("gallery-count-badge");
+            if (!grid) return;
+
+            const filtered = state.gallery.filter(item => {
+                if (state.galleryFilter === "all") return true;
+                return item.type === state.galleryFilter;
+            });
+
+            if (countBadge) countBadge.textContent = `${filtered.length} 件`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-20 text-center px-4">
+                        <p class="font-serif text-lg theme-text-strong">目前此分類尚無作品</p>
+                        <p class="text-xs text-mv-muted mt-1">回到「對話」與森林夥伴聊聊，即可將故事整理成繪本或插畫</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const thumbUrl = item.type === "storybook" ? item.cover?.imageUrl : item.imageUrl;
+                const badgeText = item.type === "storybook"
+                    ? `📖 繪本 · ${item.pages?.length || 0} 內頁`
+                    : "🎨 插畫";
+
+                return `
+                    <article data-gallery-id="${escapeHtml(item.id)}" class="mv-gallery-tile">
+                        <img src="${thumbUrl}" alt="${escapeHtml(item.title)}" loading="lazy">
+                        <div class="mv-gallery-vignette"></div>
+                        <div class="absolute top-3 left-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-black/60 text-[11px] font-medium text-white">
+                                ${badgeText}
+                            </span>
+                        </div>
+                        <div class="absolute bottom-0 inset-x-0 p-4">
+                            <div class="text-[11px] font-semibold text-fable-mist mb-0.5">
+                                ${escapeHtml(item.coreCultivation || "中道")} · ${escapeHtml(item.createdAt || "")}
+                            </div>
+                            <h3 class="font-serif text-base sm:text-lg font-bold text-white">
+                                ${escapeHtml(item.title)}
+                            </h3>
+                            <p class="text-xs text-gray-200 mt-0.5 line-clamp-1">
+                                ${escapeHtml(item.subtitle || "")}
+                            </p>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+        }
+
+        function openLightbox(item, initialPage = 0) {
+            const hydrated = hydrateGalleryItem(item);
+            state.modalState = {
+                isOpen: true,
+                type: hydrated.type,
+                item: hydrated,
+                pageIndex: initialPage
+            };
+
+            const modal = document.getElementById("lightbox-modal");
+            document.getElementById("cast-drawer")?.classList.add("hidden");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            renderModalContent();
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById("lightbox-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            state.modalState.isOpen = false;
+        }
+
+        function renderCastCards(castList) {
+            const grid = document.getElementById("cast-cards-grid");
+            if (!grid) return;
+            const list = Array.isArray(castList) && castList.length > 0 ? castList : [CANONICAL_CAST.cuisheng];
+            grid.innerHTML = list.map(c => `
+                <div class="p-3 rounded-xl bg-mv-panel border theme-border text-xs">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-serif font-bold theme-text-strong text-sm">${escapeHtml(c.name)}</span>
+                        <div class="flex items-center gap-1">
+                            ${(c.colors || []).map(hex => `<span class="w-3.5 h-3.5 rounded-full border theme-border" style="background:${escapeHtml(hex)}"></span>`).join("")}
+                        </div>
+                    </div>
+                    <p class="text-mv-muted">${escapeHtml(c.signature_feature || "")}</p>
+                </div>
+            `).join("");
+        }
+
+        function renderModalContent() {
+            const { type, item, pageIndex } = state.modalState;
+            if (!item) return;
+
+            const badgeEl = document.getElementById("modal-badge");
+            const titleEl = document.getElementById("modal-title");
+            const bodyEl = document.getElementById("modal-body");
+            const footerEl = document.getElementById("modal-footer");
+            const btnCast = document.getElementById("btn-toggle-cast-drawer");
+            const btnPng = document.getElementById("btn-download-spread-png");
+            const btnPdf = document.getElementById("btn-print-storybook-pdf");
+
+            if (type === "illustration") {
+                badgeEl.textContent = "單張插畫";
+                titleEl.textContent = item.title;
+                btnCast.classList.add("hidden");
+                btnPng.classList.remove("hidden");
+                btnPdf.classList.add("hidden");
+
+                const brief = item.visual?.brief || item.subtitle || "";
+                bodyEl.innerHTML = `
+                    <div class="p-4 sm:p-6 flex flex-col md:flex-row items-center gap-6 justify-center">
+                        <div class="w-full max-w-[300px] space-y-2 shrink-0">
+                            <div class="aspect-[2/3] rounded-xl overflow-hidden shadow-xl border theme-border">
+                                <img src="${item.imageUrl}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover">
+                            </div>
+                            <p class="text-xs text-mv-muted text-center">畫面：${escapeHtml(brief)}</p>
+                        </div>
+                        <div class="max-w-md space-y-3">
+                            <h4 class="font-serif text-xl font-bold theme-text-strong">${escapeHtml(item.title)}</h4>
+                            <p class="text-sm leading-loose whitespace-pre-wrap">${escapeHtml(item.parableSummary || "")}</p>
+                        </div>
+                    </div>
+                `;
+
+                footerEl.innerHTML = `
+                    <span class="text-xs text-mv-muted">可點擊右上角 PNG 下載圖卡</span>
+                    <button type="button" id="btn-modal-close-bottom" class="min-h-[44px] px-4 py-2 rounded-xl bg-mv-card border theme-border text-xs font-semibold theme-text-strong">
+                        關閉
+                    </button>
+                `;
+                document.getElementById("btn-modal-close-bottom")?.addEventListener("click", closeLightbox);
+                return;
+            }
+
+            const innerPages = item.pages || [];
+            const totalSpreads = innerPages.length + 2;
+            const safeIdx = Math.max(0, Math.min(pageIndex, totalSpreads - 1));
+            state.modalState.pageIndex = safeIdx;
+
+            btnCast.classList.remove("hidden");
+            btnPng.classList.remove("hidden");
+            btnPdf.classList.remove("hidden");
+            renderCastCards(item.cast);
+            titleEl.textContent = `《${item.title}》`;
+
+            if (safeIdx === 0) {
+                const coverBrief = item.cover?.visual?.brief || "";
+                badgeEl.textContent = `封面（共 ${innerPages.length} 內頁 ＋ 法語頁 · 手機可左右滑動翻頁）`;
+                bodyEl.innerHTML = `
+                    <div class="p-4 sm:p-6 flex flex-col items-center justify-center">
+                        <div class="relative w-full max-w-[340px] aspect-[2/3] rounded-r-2xl rounded-l-md overflow-hidden shadow-2xl book-spine-shadow border theme-border">
+                            <img src="${item.cover.imageUrl}" alt="${escapeHtml(item.cover.title)}" class="w-full h-full object-cover">
+                            <div class="absolute bottom-0 inset-x-0 bg-[#F5F3EE]/92 px-5 py-4 border-t border-black/10 text-center">
+                                <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#1A1A1A]">
+                                    ${escapeHtml(item.cover.title)}
+                                </h2>
+                                <p class="text-xs text-[#4A4E4B] mt-1 font-medium">
+                                    作者：${escapeHtml(item.cover.author || "fableai")}
+                                </p>
+                            </div>
+                        </div>
+                        ${coverBrief ? `<p class="mt-2.5 text-xs text-mv-muted text-center">畫面：${escapeHtml(coverBrief)}</p>` : ""}
+                    </div>
+                `;
+            } else if (safeIdx <= innerPages.length) {
+                const pg = innerPages[safeIdx - 1];
+                const brief = pg.visual?.brief || "";
+                badgeEl.textContent = `第 ${safeIdx} / ${innerPages.length} 頁`;
+                bodyEl.innerHTML = `
+                    <div class="p-3 sm:p-6 flex flex-col items-center justify-center">
+                        <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden shadow-xl border theme-border">
+                            <div class="relative aspect-[2/3] max-h-[52dvh] md:max-h-none bg-[#2a332a] book-spine-shadow overflow-hidden">
+                                <img src="${pg.imageUrl}" alt="第 ${safeIdx} 頁插圖" class="w-full h-full object-cover">
+                            </div>
+                            <div class="book-paper-texture p-6 sm:p-10 flex flex-col justify-between min-h-[210px]">
+                                <div class="text-xs text-[#6B7F4A] font-medium">《${escapeHtml(item.title)}》</div>
+                                <div class="my-auto py-4">
+                                    <p class="font-sans text-base sm:text-lg text-[#1A1A1A] leading-[1.95]">
+                                        ${escapeHtml(pg.text)}
+                                    </p>
+                                </div>
+                                <div class="flex items-center justify-between text-xs text-[#7A7F84]">
+                                    <span>FableAI</span>
+                                    <span class="font-serif">${safeIdx}</span>
+                                </div>
+                            </div>
+                        </div>
+                        ${brief ? `<p class="mt-2.5 text-xs text-mv-muted text-center">畫面：${escapeHtml(brief)}</p>` : ""}
+                    </div>
+                `;
+            } else {
+                const d = item.dharma;
+                const dTitle = d.title || item.dharmaTitle || "法語";
+                const dBrief = d.visual?.brief || "";
+                badgeEl.textContent = dTitle;
+                bodyEl.innerHTML = `
+                    <div class="p-3 sm:p-6 flex flex-col items-center justify-center">
+                        <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 rounded-2xl overflow-hidden shadow-xl border theme-border">
+                            <div class="relative aspect-[2/3] max-h-[52dvh] md:max-h-none bg-[#8EBBE0] book-spine-shadow overflow-hidden">
+                                <img src="${d.imageUrl}" alt="${escapeHtml(dTitle)}" class="w-full h-full object-cover">
+                            </div>
+                            <div class="dharma-paper-texture p-6 sm:p-10 flex flex-col justify-between min-h-[220px]">
+                                <div class="text-center text-xs text-[#6B7F4A] font-bold tracking-widest">${escapeHtml(dTitle)}</div>
+                                <div class="my-auto py-4 space-y-4">
+                                    ${d.quote ? `
+                                        <div class="text-center px-3 py-2.5 rounded-xl bg-[#6B7F4A]/10">
+                                            <p class="font-serif text-lg sm:text-xl font-bold text-[#3F5A3A]">「${escapeHtml(d.quote)}」</p>
+                                            ${d.source ? `<p class="text-xs text-[#6B7F4A] mt-1">—— ${escapeHtml(d.source)}</p>` : ""}
+                                        </div>
+                                    ` : ""}
+                                    <div class="w-14 h-[2px] bg-[#6B7F4A]/60 mx-auto rounded-full"></div>
+                                    <p class="font-sans text-sm sm:text-base text-[#1A1A1A] leading-[1.95]">${escapeHtml(d.text)}</p>
+                                </div>
+                                <div class="text-center text-[11px] text-[#6B7F4A]">願你心安自在</div>
+                            </div>
+                        </div>
+                        ${dBrief ? `<p class="mt-2.5 text-xs text-mv-muted text-center">畫面：${escapeHtml(dBrief)}</p>` : ""}
+                    </div>
+                `;
+            }
+
+            footerEl.innerHTML = `
+                <button type="button" id="btn-prev-spread" ${safeIdx === 0 ? "disabled" : ""} class="min-h-[44px] px-4 py-2 rounded-xl bg-mv-card hover:bg-mv-cardHover disabled:opacity-40 border theme-border text-xs sm:text-sm font-medium theme-text-strong transition">
+                    ← 上一頁
+                </button>
+                <span class="text-xs text-mv-muted">${safeIdx + 1} / ${totalSpreads}</span>
+                <button type="button" id="btn-next-spread" ${safeIdx >= totalSpreads - 1 ? "disabled" : ""} class="min-h-[44px] px-4 py-2 rounded-xl bg-mv-accent hover:bg-mv-accentHover disabled:opacity-40 text-xs sm:text-sm font-semibold text-white transition">
+                    下一頁 →
+                </button>
+            `;
+
+            document.getElementById("btn-prev-spread")?.addEventListener("click", () => {
+                if (state.modalState.pageIndex > 0) {
+                    state.modalState.pageIndex--;
+                    renderModalContent();
+                }
+            });
+            document.getElementById("btn-next-spread")?.addEventListener("click", () => {
+                if (state.modalState.pageIndex < totalSpreads - 1) {
+                    state.modalState.pageIndex++;
+                    renderModalContent();
+                }
+            });
+        }
+
+        // =========================================================================
+        // PNG & PDF Export
+        // =========================================================================
+        function downloadCurrentSpreadPNG() {
+            const { type, item, pageIndex } = state.modalState;
+            if (!item) return;
+
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+
+            if (type === "illustration") {
+                canvas.width = 600;
+                canvas.height = 900;
+                img.onload = () => {
+                    ctx.drawImage(img, 0, 0, 600, 900);
+                    canvas.toBlob(blob => {
+                        if (blob) triggerBlobDownload(blob, `fableai_插畫_${sanitizeFilenamePart(item.title)}_${formatTimestampForFilename()}.png`);
+                    }, "image/png");
+                };
+                img.src = item.imageUrl;
+                return;
+            }
+
+            canvas.width = 1200;
+            canvas.height = 900;
+            const innerPages = item.pages || [];
+            let leftUrl = item.cover.imageUrl;
+            let rightTitle = item.cover.title;
+            let rightBody = `作者：${item.cover.author || "fableai"}`;
+            let rightQuote = "";
+
+            if (pageIndex > 0 && pageIndex <= innerPages.length) {
+                const pg = innerPages[pageIndex - 1];
+                leftUrl = pg.imageUrl;
+                rightTitle = `《${item.title}》 · 第 ${pageIndex} 頁`;
+                rightBody = pg.text;
+            } else if (pageIndex > innerPages.length) {
+                leftUrl = item.dharma.imageUrl;
+                rightTitle = item.dharma.title || item.dharmaTitle || "法語";
+                rightQuote = item.dharma.quote ? `「${item.dharma.quote}」${item.dharma.source ? ` —— ${item.dharma.source}` : ""}` : "";
+                rightBody = item.dharma.text;
+            }
+
+            img.onload = () => {
+                ctx.drawImage(img, 0, 0, 600, 900);
+                ctx.fillStyle = "#F5F3EE";
+                ctx.fillRect(600, 0, 600, 900);
+
+                ctx.fillStyle = "#6B7F4A";
+                ctx.font = "600 20px 'Noto Sans TC', sans-serif";
+                ctx.fillText(rightTitle, 665, 95);
+
+                let cursorY = 230;
+                if (rightQuote) {
+                    ctx.fillStyle = "#3F5A3A";
+                    ctx.font = "bold 24px 'Noto Serif TC', serif";
+                    cursorY = drawWrappedText(ctx, rightQuote, 665, cursorY, 470, 38) + 36;
+                }
+
+                ctx.fillStyle = "#1A1A1A";
+                ctx.font = "400 24px 'Noto Sans TC', sans-serif";
+                drawWrappedText(ctx, rightBody, 665, cursorY, 470, 44);
+
+                canvas.toBlob(blob => {
+                    if (blob) triggerBlobDownload(blob, `fableai_繪本_${sanitizeFilenamePart(item.title)}_p${pageIndex + 1}_${formatTimestampForFilename()}.png`);
+                }, "image/png");
+            };
+            img.src = leftUrl;
+        }
+
+        function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
+            const chars = String(text || "").split("");
+            let line = "";
+            let currentY = y;
+            for (let i = 0; i < chars.length; i++) {
+                if (chars[i] === "\n") {
+                    ctx.fillText(line, x, currentY);
+                    line = "";
+                    currentY += lineHeight;
+                    continue;
+                }
+                const testLine = line + chars[i];
+                if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+                    ctx.fillText(line, x, currentY);
+                    line = chars[i];
+                    currentY += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            if (line) ctx.fillText(line, x, currentY);
+            return currentY;
+        }
+
+        function printStorybookPDF(targetBook = null) {
+            const item = targetBook ? hydrateGalleryItem(targetBook) : state.modalState.item;
+            if (!item || item.type !== "storybook") return;
+
+            const printContainer = document.getElementById("print-storybook-container");
+            const innerPages = item.pages || [];
+            const dTitle = item.dharma?.title || item.dharmaTitle || "法語";
+
+            let pagesHtml = `
+                <div class="print-spread-page book-paper-texture">
+                    <div style="height:100%; overflow:hidden;">
+                        <img src="${item.cover.imageUrl}" style="width:100%; height:100%; object-fit:cover;">
+                    </div>
+                    <div style="padding:3rem; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+                        <h1 style="font-size:32px; font-weight:700; color:#1A1A1A; margin:16px 0 8px;">《${escapeHtml(item.cover.title)}》</h1>
+                        <p style="font-size:16px; color:#4A4E4B;">作者：${escapeHtml(item.cover.author || "fableai")}</p>
+                    </div>
+                </div>
+            `;
+
+            innerPages.forEach((pg, idx) => {
+                pagesHtml += `
+                    <div class="print-spread-page book-paper-texture">
+                        <div style="height:100%; overflow:hidden;">
+                            <img src="${pg.imageUrl}" style="width:100%; height:100%; object-fit:cover;">
+                        </div>
+                        <div style="padding:3.2rem; display:flex; flex-direction:column; justify-content:space-between;">
+                            <div style="font-size:12px; color:#6B7F4A;">《${escapeHtml(item.title)}》</div>
+                            <p style="font-size:18px; line-height:1.95; color:#1A1A1A;">${escapeHtml(pg.text)}</p>
+                            <div style="text-align:right; font-size:12px; color:#7A7F84;">${idx + 1}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            pagesHtml += `
+                <div class="print-spread-page dharma-paper-texture">
+                    <div style="height:100%; overflow:hidden;">
+                        <img src="${item.dharma.imageUrl}" style="width:100%; height:100%; object-fit:cover;">
+                    </div>
+                    <div style="padding:3.2rem; display:flex; flex-direction:column; justify-content:center; gap:20px;">
+                        <div style="text-align:center; color:#6B7F4A; font-size:14px; font-weight:700;">${escapeHtml(dTitle)}</div>
+                        ${item.dharma.quote ? `
+                            <div style="text-align:center;">
+                                <p style="font-size:22px; font-weight:700; color:#3F5A3A;">「${escapeHtml(item.dharma.quote)}」</p>
+                                ${item.dharma.source ? `<p style="font-size:13px; color:#6B7F4A; margin-top:4px;">—— ${escapeHtml(item.dharma.source)}</p>` : ""}
+                            </div>
+                        ` : ""}
+                        <div style="width:64px; height:2px; background:#6B7F4A; margin:0 auto;"></div>
+                        <p style="font-size:17px; line-height:1.95; color:#1A1A1A;">${escapeHtml(item.dharma.text)}</p>
+                    </div>
+                </div>
+            `;
+
+            printContainer.innerHTML = pagesHtml;
+            showToast("請在列印視窗選擇「另存為 PDF」（手機可點分享／列印）");
+            setTimeout(() => window.print(), 250);
+        }
+
+        // =========================================================================
+        // Settings Panel, Data Management List & Theme Switcher
+        // =========================================================================
+        function applyTheme(choice) {
+            state.theme = choice;
+            try {
+                localStorage.setItem(STORAGE_KEYS.THEME, choice);
+            } catch (e) {}
+
+            const isDark = choice === "dark" || (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.classList.toggle("dark", isDark);
+            document.documentElement.classList.toggle("light", !isDark);
+
+            document.querySelectorAll(".theme-choice-btn").forEach(btn => {
+                const active = btn.getAttribute("data-theme-choice") === choice;
+                btn.classList.toggle("bg-mv-accent", active);
+                btn.classList.toggle("text-white", active);
+                btn.classList.toggle("theme-text-strong", !active);
+            });
+        }
+
+        function renderDataManagementList() {
+            const container = document.getElementById("data-mgmt-list");
+            if (!container) return;
+            updateStorageUsageBadge();
+
+            if (state.dataMgmtTab === "sessions") {
+                if (state.sessions.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-mv-muted py-4 text-center">尚無對話紀錄</p>`;
+                    return;
+                }
+                container.innerHTML = state.sessions.map(sess => {
+                    const firstText = sess.messages[0]?.text?.slice(0, 20) || "尚未開始對話";
+                    return `
+                        <div class="p-3 rounded-xl bg-mv-panel border theme-border flex items-center justify-between gap-2">
+                            <button type="button" data-switch-session="${escapeHtml(sess.id)}" class="switch-session-btn flex-1 text-left min-w-0">
+                                <div class="text-xs sm:text-sm font-bold theme-text-strong truncate">${escapeHtml(sess.title)}</div>
+                                <div class="text-[11px] text-mv-muted truncate">${escapeHtml(sess.updatedAt || "")} · ${escapeHtml(firstText)}</div>
+                            </button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" data-dl-session="${escapeHtml(sess.id)}" class="btn-dl-session min-h-[40px] px-2.5 py-1.5 rounded-lg bg-mv-card border theme-border text-xs theme-text-strong">下載</button>
+                                <button type="button" data-del-session="${escapeHtml(sess.id)}" class="btn-del-session min-h-[40px] px-2.5 py-1.5 rounded-lg bg-mv-card border theme-border text-xs text-rose-400">刪除</button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+                return;
+            }
+
+            const targetType = state.dataMgmtTab === "storybooks" ? "storybook" : "illustration";
+            const items = state.gallery.filter(g => g.type === targetType);
+
+            if (items.length === 0) {
+                container.innerHTML = `<p class="text-xs text-mv-muted py-4 text-center">尚無${targetType === "storybook" ? "繪本" : "圖檔"}</p>`;
+                return;
+            }
+
+            container.innerHTML = items.map(item => {
+                const thumb = item.type === "storybook" ? item.cover?.imageUrl : item.imageUrl;
+                return `
+                    <div class="p-2.5 rounded-xl bg-mv-panel border theme-border flex items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                            <img src="${thumb}" alt="" class="w-10 h-14 object-cover rounded-lg shrink-0">
+                            <div class="min-w-0">
+                                <div class="text-xs sm:text-sm font-bold theme-text-strong truncate">${escapeHtml(item.title)}</div>
+                                <div class="text-[11px] text-mv-muted truncate">${escapeHtml(item.createdAt || "")} · ${escapeHtml(item.subtitle || "")}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-dl-gallery="${escapeHtml(item.id)}" data-gallery-type="${escapeHtml(item.type)}" class="btn-dl-gallery min-h-[40px] px-2.5 py-1.5 rounded-lg bg-mv-card border theme-border text-xs theme-text-strong">下載</button>
+                            <button type="button" data-del-gallery="${escapeHtml(item.id)}" class="btn-del-gallery min-h-[40px] px-2.5 py-1.5 rounded-lg bg-mv-card border theme-border text-xs text-rose-400">刪除</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function switchView(viewName) {
+            state.activeView = viewName;
+            const viewChat = document.getElementById("view-chat");
+            const viewGallery = document.getElementById("view-gallery");
+            const navChat = document.getElementById("nav-chat");
+            const navGallery = document.getElementById("nav-gallery");
+
+            closeAllPanels();
+
+            if (viewName === "gallery") {
+                viewChat.classList.add("hidden");
+                viewGallery.classList.remove("hidden");
+                viewGallery.classList.add("flex");
+                navChat.classList.remove("active");
+                navGallery.classList.add("active");
+                renderGallery();
+            } else {
+                viewGallery.classList.add("hidden");
+                viewGallery.classList.remove("flex");
+                viewChat.classList.remove("hidden");
+                navGallery.classList.remove("active");
+                navChat.classList.add("active");
+            }
+        }
+
+        function openPanel(panelId) {
+            const target = document.getElementById(panelId);
+            const backdrop = document.getElementById("panel-backdrop");
+            if (!target) return;
+
+            const isAlreadyOpen = target.classList.contains("active");
+            closeAllPanels();
+            if (isAlreadyOpen) return;
+
+            if (panelId === "panel-settings") {
+                document.getElementById("memory-nickname").value = state.customMemory.nickname || "";
+                document.getElementById("memory-preferences").value = state.customMemory.preferences || "";
+                document.getElementById("privacy-warning-box").classList.add("hidden");
+                document.getElementById("btn-confirm-clear-memory").classList.add("hidden");
+                document.getElementById("btn-confirm-delete-all-data").classList.add("hidden");
+                applyTheme(state.theme);
+                renderDataManagementList();
+            }
+
+            target.classList.add("active");
+            backdrop.classList.add("active");
+            document.body.classList.add("panel-open");
+            state.activePanel = panelId;
+        }
+
+        function closeAllPanels() {
+            document.querySelectorAll(".mv-slide-panel").forEach(p => p.classList.remove("active"));
+            document.getElementById("panel-backdrop")?.classList.remove("active");
+            document.body.classList.remove("panel-open");
+            state.activePanel = null;
+        }
+
+        // =========================================================================
+        // Event Listeners & Mobile Viewport / Swipe Handling
+        // =========================================================================
+        function bindEvents() {
+            document.getElementById("nav-chat")?.addEventListener("click", () => switchView("chat"));
+            document.getElementById("nav-gallery")?.addEventListener("click", () => switchView("gallery"));
+            document.getElementById("nav-settings")?.addEventListener("click", () => openPanel("panel-settings"));
+
+            document.querySelectorAll(".close-panel-btn").forEach(btn => btn.addEventListener("click", closeAllPanels));
+            document.getElementById("panel-backdrop")?.addEventListener("click", closeAllPanels);
+
+            document.getElementById("btn-new-chat-top")?.addEventListener("click", () => {
+                createNewSession(true);
+                showToast("已開啟新對話");
+            });
+
+            // Fixed Wrap-Up Button
+            document.getElementById("btn-wrap-up-chat")?.addEventListener("click", () => {
+                const session = getActiveSession();
+                if (session.messages.length === 0) {
+                    showToast("先聊幾句再整理成繪本或插畫吧");
+                    return;
+                }
+                handleSendMessage("夠了，我想結束今天的對話並整理成繪本或圖片");
+            });
+
+            // Theme Parable Quick Chips
+            document.addEventListener("click", (e) => {
+                const chip = e.target.closest(".topic-parable-chip");
+                if (chip) {
+                    const topic = chip.getAttribute("data-theme-topic");
+                    handleSendMessage(`請用一個動物寓言故事陪我聊聊「${topic}」`, { forceParableTopic: topic });
+                }
+            });
+
+            const chatForm = document.getElementById("chat-form");
+            const chatInput = document.getElementById("chat-input");
+
+            chatInput?.addEventListener("input", () => {
+                chatInput.style.height = "auto";
+                chatInput.style.height = Math.min(chatInput.scrollHeight, 128) + "px";
+            });
+
+            chatInput?.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage(chatInput.value);
+                }
+            });
+
+            chatForm?.addEventListener("submit", (e) => {
+                e.preventDefault();
+                handleSendMessage(chatInput.value);
+            });
+
+            // Chat Messages Delegated Events
+            document.getElementById("chat-messages")?.addEventListener("click", (e) => {
+                const illuBtn = e.target.closest(".btn-gen-illu");
+                if (illuBtn) {
+                    handleGenerateIllustrationFromMessage(illuBtn.getAttribute("data-gen-illu-msg"));
+                    return;
+                }
+
+                const bookBtn = e.target.closest(".btn-gen-book");
+                if (bookBtn) {
+                    handleGenerateStoryBookFromMessage(bookBtn.getAttribute("data-gen-book-msg"));
+                    return;
+                }
+
+                const wrapBtn = e.target.closest(".btn-confirm-wrapup");
+                if (wrapBtn) {
+                    handleConfirmWrapUp(
+                        wrapBtn.getAttribute("data-confirm-wrapup"),
+                        wrapBtn.getAttribute("data-msg-id")
+                    );
+                    return;
+                }
+
+                const openGalleryBtn = e.target.closest(".open-gallery-item-btn");
+                if (openGalleryBtn) {
+                    const id = openGalleryBtn.getAttribute("data-open-gallery-id");
+                    const item = state.gallery.find(g => g.id === id);
+                    if (item) openLightbox(item, 0);
+                }
+            });
+
+            // Gallery Filter & Tile Click
+            document.querySelectorAll(".gallery-filter-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    document.querySelectorAll(".gallery-filter-btn").forEach(b => {
+                        b.classList.remove("active", "bg-mv-accent", "text-white");
+                        b.classList.add("text-mv-muted");
+                    });
+                    btn.classList.add("active", "bg-mv-accent", "text-white");
+                    btn.classList.remove("text-mv-muted");
+                    state.galleryFilter = btn.getAttribute("data-gallery-filter");
+                    renderGallery();
+                });
+            });
+
+            document.getElementById("gallery-grid")?.addEventListener("click", (e) => {
+                const tile = e.target.closest(".mv-gallery-tile");
+                if (!tile) return;
+                const id = tile.getAttribute("data-gallery-id");
+                const item = state.gallery.find(g => g.id === id);
+                if (item) openLightbox(item, 0);
+            });
+
+            // Lightbox Controls & Mobile Swipe Support
+            document.getElementById("btn-close-modal")?.addEventListener("click", closeLightbox);
+            document.getElementById("lightbox-modal")?.addEventListener("click", (e) => {
+                if (e.target.id === "lightbox-modal") closeLightbox();
+            });
+            document.getElementById("btn-toggle-cast-drawer")?.addEventListener("click", () => {
+                document.getElementById("cast-drawer")?.classList.toggle("hidden");
+            });
+            document.getElementById("btn-close-cast-drawer")?.addEventListener("click", () => {
+                document.getElementById("cast-drawer")?.classList.add("hidden");
+            });
+            document.getElementById("btn-download-spread-png")?.addEventListener("click", downloadCurrentSpreadPNG);
+            document.getElementById("btn-print-storybook-pdf")?.addEventListener("click", () => printStorybookPDF());
+
+            let touchStartX = 0;
+            const modalBody = document.getElementById("modal-body");
+            modalBody?.addEventListener("touchstart", (e) => {
+                touchStartX = e.changedTouches[0].clientX;
+            }, { passive: true });
+            modalBody?.addEventListener("touchend", (e) => {
+                if (!state.modalState.isOpen || state.modalState.type !== "storybook") return;
+                const deltaX = e.changedTouches[0].clientX - touchStartX;
+                const total = (state.modalState.item?.pages?.length || 0) + 2;
+                if (deltaX < -45 && state.modalState.pageIndex < total - 1) {
+                    state.modalState.pageIndex++;
+                    renderModalContent();
+                } else if (deltaX > 45 && state.modalState.pageIndex > 0) {
+                    state.modalState.pageIndex--;
+                    renderModalContent();
+                }
+            }, { passive: true });
+
+            // Theme Choice Buttons
+            document.querySelectorAll(".theme-choice-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    applyTheme(btn.getAttribute("data-theme-choice"));
+                });
+            });
+
+            window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+                if (state.theme === "system") applyTheme("system");
+            });
+
+            // Custom Memory Form
+            document.getElementById("memory-form")?.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const nickname = document.getElementById("memory-nickname").value.trim();
+                const preferences = document.getElementById("memory-preferences").value.trim();
+                const warnBox = document.getElementById("privacy-warning-box");
+                const warnDetail = document.getElementById("privacy-warning-detail");
+
+                const check = validateCustomMemory(nickname, preferences);
+                if (!check.valid) {
+                    warnDetail.textContent = check.reason;
+                    warnBox.classList.remove("hidden");
+                    return;
+                }
+
+                warnBox.classList.add("hidden");
+                state.customMemory = { nickname, preferences };
+                saveMemoryToStorage();
+                updateHeaderBadges();
+                renderChatMessages();
+                showToast("已儲存個人記憶設定");
+            });
+
+            document.getElementById("btn-clear-memory")?.addEventListener("click", () => {
+                document.getElementById("btn-confirm-clear-memory")?.classList.remove("hidden");
+            });
+            document.getElementById("btn-confirm-clear-memory")?.addEventListener("click", () => {
+                state.customMemory = { nickname: "", preferences: "" };
+                saveMemoryToStorage();
+                document.getElementById("memory-nickname").value = "";
+                document.getElementById("memory-preferences").value = "";
+                document.getElementById("btn-confirm-clear-memory").classList.add("hidden");
+                updateHeaderBadges();
+                renderChatMessages();
+                showToast("已清除記憶設定");
+            });
+
+            // Data Management Tabs & Delegated Download / Two-Step Delete
+            document.querySelectorAll(".data-mgmt-tab").forEach(tab => {
+                tab.addEventListener("click", () => {
+                    document.querySelectorAll(".data-mgmt-tab").forEach(t => {
+                        t.classList.remove("active", "bg-mv-accent", "text-white");
+                        t.classList.add("text-mv-muted");
+                    });
+                    tab.classList.add("active", "bg-mv-accent", "text-white");
+                    tab.classList.remove("text-mv-muted");
+                    state.dataMgmtTab = tab.getAttribute("data-data-tab");
+                    renderDataManagementList();
+                });
+            });
+
+            document.getElementById("data-mgmt-list")?.addEventListener("click", (e) => {
+                const switchBtn = e.target.closest(".switch-session-btn");
+                if (switchBtn) {
+                    state.activeSessionId = switchBtn.getAttribute("data-switch-session");
+                    saveSessionsToStorage();
+                    updateHeaderBadges();
+                    renderChatMessages();
+                    closeAllPanels();
+                    switchView("chat");
+                    return;
+                }
+
+                const dlSessBtn = e.target.closest(".btn-dl-session");
+                if (dlSessBtn) {
+                    downloadSessionTxt(dlSessBtn.getAttribute("data-dl-session"));
+                    return;
+                }
+
+                const delSessBtn = e.target.closest(".btn-del-session");
+                if (delSessBtn) {
+                    if (delSessBtn.dataset.armed === "1") {
+                        deleteSession(delSessBtn.getAttribute("data-del-session"));
+                    } else {
+                        delSessBtn.dataset.armed = "1";
+                        delSessBtn.textContent = "確認？";
+                        delSessBtn.classList.add("bg-rose-600", "text-white");
+                    }
+                    return;
+                }
+
+                const dlGalBtn = e.target.closest(".btn-dl-gallery");
+                if (dlGalBtn) {
+                    const id = dlGalBtn.getAttribute("data-dl-gallery");
+                    const item = state.gallery.find(g => g.id === id);
+                    if (!item) return;
+                    if (item.type === "storybook") {
+                        downloadStorybookProjectJson(id);
+                    } else {
+                        openLightbox(item, 0);
+                        setTimeout(downloadCurrentSpreadPNG, 120);
+                    }
+                    return;
+                }
+
+                const delGalBtn = e.target.closest(".btn-del-gallery");
+                if (delGalBtn) {
+                    if (delGalBtn.dataset.armed === "1") {
+                        deleteGalleryItem(delGalBtn.getAttribute("data-del-gallery"));
+                    } else {
+                        delGalBtn.dataset.armed = "1";
+                        delGalBtn.textContent = "確認？";
+                        delGalBtn.classList.add("bg-rose-600", "text-white");
+                    }
+                }
+            });
+
+            document.getElementById("btn-export-all-json")?.addEventListener("click", exportAllDataJson);
+
+            document.getElementById("btn-delete-all-data")?.addEventListener("click", () => {
+                document.getElementById("btn-confirm-delete-all-data")?.classList.remove("hidden");
+            });
+            document.getElementById("btn-confirm-delete-all-data")?.addEventListener("click", () => {
+                document.getElementById("btn-confirm-delete-all-data").classList.add("hidden");
+                clearAllSessions();
+                clearGallery();
+            });
+
+            // Mobile Keyboard VisualViewport Adaptation
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener("resize", () => {
+                    const vp = document.getElementById("app-viewport");
+                    if (vp) {
+                        vp.style.height = `calc(${window.visualViewport.height}px - var(--mv-footer-h))`;
+                    }
+                });
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            loadStateFromStorage();
+            applyTheme(state.theme);
+            bindEvents();
+            updateHeaderBadges();
+            renderChatMessages();
+            renderGallery();
+        });
+    </script>
+</body>
+</html>
